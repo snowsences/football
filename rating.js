@@ -1,12 +1,9 @@
+import {elapsed as gameElapsed, probabilityPoints} from './game-analysis.js?v=24';
 // Only these aggregated fields leave the rating engine. No scores, events, or probabilities.
-export const RATING_VERSION = 1;
+export const RATING_VERSION = 2;
 const clamp = (v, lo=0, hi=1) => Math.max(lo, Math.min(hi, v));
 const tenth = v => Math.round(clamp(v, 1, 10)*10)/10;
-function elapsed(p) {
-  const q=Number(p.period?.number), parts=String(p.clock?.displayValue||'').split(':').map(Number);
-  if (!q || parts.length!==2 || parts.some(x=>!Number.isFinite(x))) return null;
-  return q>4 ? 3600 : clamp((q-1)*900+900-(parts[0]*60+parts[1]),0,3600);
-}
+
 export function collectPlays(summary) {
   const drives=[...(summary.drives?.previous||[])];
   if(summary.drives?.current) drives.push(summary.drives.current);
@@ -15,6 +12,7 @@ export function collectPlays(summary) {
   return [...seen.values()].sort((a,b)=>Number(a.sequenceNumber||0)-Number(b.sequenceNumber||0));
 }
 export function rateGame(summary) {
+  const elapsed=p=>gameElapsed(p,summary);
   const plays=collectPlays(summary), complete=summary.header?.competitions?.[0]?.status?.type?.completed===true;
   const gamePlays=plays.filter(p=>elapsed(p)!==null);
   const lastElapsed=Math.max(0,...gamePlays.map(elapsed));
@@ -41,7 +39,7 @@ export function rateGame(summary) {
     const tension=4*prev.p*(1-prev.p);
     suspense+=tension*dt; suspenseDuration+=dt;
     const lateDt=Math.max(0,point.time-Math.max(prev.time,2700)); lateSuspense+=tension*lateDt; lateSuspenseDuration+=lateDt;
-    if(point.time<3600) swings+=Math.max(0,Math.abs(point.p-prev.p)-0.04);
+    if(point.time<=lastElapsed) swings+=Math.max(0,Math.abs(point.p-prev.p)-0.04);
     prev=point;
   }
   const enoughProb=probabilities.length>=20 && suspenseDuration>=duration*.65;
@@ -50,7 +48,14 @@ export function rateGame(summary) {
   const tension=enoughProb?suspense/Math.max(1,suspenseDuration):closeness;
   const lateTension=enoughProb&&lateSuspenseDuration?lateSuspense/lateSuspenseDuration:late;
   const volatility=enoughProb?clamp(swings/(Math.max(lastElapsed/3600,.25)*1.35)):closeness;
-  const drama=tenth(1+9*(.30*closeness+.25*tension+.25*lateTension+.20*volatility));
+  // A sustained reversal must persist across multiple recorded plays, not just one spike.
+  let comeback=0;
+  for(const side of [1,-1]){
+    const ps=probabilities.map(x=>side===1?x.p:1-x.p);
+    let low=1;
+    for(let i=0;i<ps.length-2;i++){low=Math.min(low,ps[i]);if(low<=.35)comeback=Math.max(comeback,Math.min(ps[i],ps[i+1],ps[i+2])-low);}
+  }
+  const drama=tenth(1+9*(.25*closeness+.20*tension+.25*lateTension+.20*volatility+.10*clamp(comeback/.65)));
   const snaps=gamePlays.filter(p=>Number(p.start?.down)>0 && !/timeout|end of|two.minute|kneel|spike/i.test(p.type?.text||'') && !p.isPenalty);
   if(snaps.length<12) return null;
   const explosive=snaps.filter(p=>Number(p.statYardage)>=20).length/snaps.length;
@@ -58,6 +63,16 @@ export function rateGame(summary) {
   const scoringDrives=(summary.drives?.previous||[]).filter(d=>/^(TD|FG)$|touchdown|field goal/i.test(d.result||''));
   const drives=(summary.drives?.previous||[]).filter(d=>(d.plays||[]).some(p=>Number(p.start?.down)>0));
   const scoringRate=drives.length?scoringDrives.length/drives.length:0;
-  const action=tenth(1+9*(.45*clamp(explosive/.10)+.30*clamp(productive/.36)+.25*clamp(scoringRate/.65)));
-  return {overall:tenth(.75*drama+.25*action),drama,action,provisional:!complete,confidence:enoughProb?'full':'basic',version:RATING_VERSION};
+  const description=p=>String(p.type?.text||'')+' '+String(p.text||'');
+  const defensive=snaps.filter(p=>/\bsack(?:ed)?\b|intercept|forced fumble|fumble recovered|tackle for loss/i.test(description(p))).length;
+  const stops=drives.filter(d=>/downs|safety|interception|fumble/i.test(String(d.result||''))).length;
+  const special=gamePlays.filter(p=>/block(?:ed)? (?:punt|field goal|kick)|(?:punt|kickoff|kick) return/i.test(description(p))&&(/block/i.test(description(p))||Number(p.statYardage)>=30)).length;
+  const defense=clamp((defensive+stops)/(Math.max(1,snaps.length)*.12));
+  const specialTeams=clamp(special/Math.max(1,gamePlays.length)*35);
+  const action=tenth(1+9*(.32*clamp(explosive/.10)+.22*clamp(productive/.36)+.19*clamp(scoringRate/.65)+.20*defense+.07*specialTeams));
+  const seasonType=Number(summary.header?.season?.type);
+  const stage=seasonType===3?1:0;
+  const notes=(summary.header?.competitions?.[0]?.notes||[]).map(n=>n.headline||'').join(' ');
+  const significance=stage?(/super bowl/i.test(notes)?10:/conference/i.test(notes)?9:8):null;
+  return {overall:tenth(.75*drama+.25*action),drama,action,significance,provisional:!complete,confidence:enoughProb?'full':'basic',version:RATING_VERSION};
 }

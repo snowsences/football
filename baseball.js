@@ -1,6 +1,8 @@
 import {championshipFinished} from './reveal-policy.js?v=23';
 import {CLUBS,DEFAULT_FAVORITES,esc,gameDay,shiftDay,validDay,team,readGame,revealAllowed,advanceCutoff,rateBaseball,eachLimit} from './baseball-data.js?v=23';
 
+import {analysisHTML} from './game-analysis.js?v=24';
+import {showPreview} from './matchup-preview.js?v=24';
 const $=id=>document.getElementById(id);
 const SITE='https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/';
 const TABLES='https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings';
@@ -197,13 +199,13 @@ function boxHTML(g,summary){
   const labels=s.labels||[];
   return `<h3>${esc(t.team?.shortDisplayName||t.team?.name||'Team')} · ${s.type==='batting'?'Batting':'Pitching'}</h3>${table(['Player',...labels],s.athletes.map(a=>[a.athlete?.displayName||'—',...labels.map((_,i)=>a.stats?.[i])]))}`;
  })).join('');
- return `<p class="card-score">${g.teams.map(t=>`${esc(t.abbr)} ${scoreNumber(t.score)?esc(t.score):'—'}`).join(' · ')}</p><p class="small">${esc(g.detail|| (g.state==='final'?'Final':'In progress'))}</p>${inningTable}${players}`;
+ return `<p class="card-score">${g.teams.map(t=>`${esc(t.abbr)} ${scoreNumber(t.score)?esc(t.score):'—'}`).join(' · ')}</p><p class="small">${esc(g.detail|| (g.state==='final'?'Final':'In progress'))}</p>${inningTable}${players}${analysisHTML(summary,true)}`;
 }
 function renderDialog(){
  const g=latestDetails(selected),started=g.state==='live'||g.state==='final',shown=revealed(g);
  $('mlbDialogTitle').textContent=g.teams.map(t=>t.name).join(' at ');
  $('mlbDialogActions').innerHTML=started?`${shown?'':'<button class="button primary" id="mlbReveal">Reveal score &amp; stats</button>'}${g.state==='final'?`<label class="baseball-check"><input id="mlbWatched" type="checkbox" ${prefs.watched[g.id]?'checked':''}> Watched</label>`:''}`:'';
- $('mlbBox').innerHTML=shown?boxHTML(g,details.get(g.id)?.summary):'';
+ $('mlbBox').innerHTML=shown?boxHTML(g,details.get(g.id)?.summary):'';if(g.state!=='upcoming')$('mlbPreview').innerHTML='';
  $('mlbDialogRating').textContent=rating(g)!=null?rating(g).toFixed(1)+' /10'+(g.state==='live'?' · Live':''):'';
  error('mlbDialogStatus',started?(shown?'':'Scores and stats are hidden.'):'Scores will be available once the game starts.');
  const reveal=$('mlbReveal');
@@ -215,7 +217,7 @@ async function showDetails({force=false}={}){
  if(!selected)return;
  boxRequest?.abort();
  renderDialog();
- const game=latestDetails(selected),id=game.id,shown=revealed(game);
+ const game=latestDetails(selected),id=game.id,shown=revealed(game);if(game.state==='upcoming'){showPreview($('mlbPreview'),game,{sport:'mlb',fetchJSON:(p,s)=>fetchJSON(SITE+p,s),cutoff:prefs.cutoffs?.[game.season]});return;}
  if((!shown&&((game.state!=='final'&&game.state!=='live')||rating(game)!=null))||(!force&&game.state==='final'&&details.get(id)?.game.state==='final'))return;
  boxRequest=new AbortController();const {signal}=boxRequest;
  error('mlbDialogStatus',shown?'Loading box score…':'Checking spoiler-free rating…');
