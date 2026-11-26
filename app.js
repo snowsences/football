@@ -1,9 +1,9 @@
 import {revealWeek,coveredByRevealWeek,revealChoices,completedSeason,championshipFinished} from './reveal-policy.js?v=23';
 import {initSchedule,normalizeFavorites} from './schedule.js?v=19';
-import {initSeasonStats} from './season-stats.js?v=17';
+import {initSeasonStats} from './season-stats.js?v=24';
 import {rateGame,RATING_VERSION} from './rating.js?v=24';
 import {analysisHTML,percentile} from './game-analysis.js?v=24';
-import {showPreview} from './matchup-preview.js?v=24';
+import {showPreview,clearPreview} from './matchup-preview.js?v=24';
 import {recordHTML,extractStats,scoreHTML,overviewHTML,teamStatsHTML,playerSectionHTML} from './stats.js?v=7';
 const $=id=>document.getElementById(id), API='https://site.api.espn.com/apis/site/v2/sports/football/nfl/';
 const STORAGE='football-user-v1', CACHE='football-feed-v1';
@@ -96,7 +96,7 @@ function cardScoreHTML(g){
 }
 function leadingTeam(g){if(!isRevealed(g.id))return null;const data=cardData(g.id);if(!data||!['in','post'].includes(data.state)||data.teams.length!==2)return null;const [a,b]=data.teams;if(!/^\d+$/.test(a.score)||!/^\d+$/.test(b.score)||Number(a.score)===Number(b.score))return null;return Number(a.score)>Number(b.score)?a.id:b.id;}
 function renderStats(){
- if(!selectedGame)return;if(selectedGame.state!=='pre')$('matchupPreview').innerHTML='';updateDialogMatchup();const revealed=isRevealed(selectedGame.id);
+ if(!selectedGame)return;if(selectedGame.state!=='pre')clearPreview($('matchupPreview'));updateDialogMatchup();const revealed=isRevealed(selectedGame.id);
  $('revealStats').classList.toggle('hidden',revealed);$('revealStats').setAttribute('aria-expanded',String(revealed));
  $('spoilerNote').classList.toggle('hidden',revealed);$('statsPanel').classList.toggle('hidden',!revealed);$('gameDialog').classList.toggle('stats-open',revealed);
  if(!revealed){$('statsScoreboard').innerHTML='';$('statsContent').innerHTML='';$('statsMessage').textContent='';$('statsTabs').classList.add('hidden');$('playerCategoryRow').classList.add('hidden');$('statsUpdated').textContent='';return;}
@@ -214,7 +214,7 @@ $('revealThroughWeek').onchange=()=>{
  syncRevealSetting();
 };
 function applyPreferences(){syncRevealSetting();$('significance').checked=!!user.preferences.significance;document.documentElement.dataset.theme=user.preferences.theme==='light'?'light':'dark';$('theme').value=user.preferences.theme==='light'?'light':'dark';$('showBreakdown').checked=!!user.preferences.showBreakdown;$('autoRefresh').checked=user.preferences.autoRefresh!==false;$('autoLabel').textContent=user.preferences.autoRefresh?'Auto-refresh on':'Auto-refresh off';document.querySelector('meta[name=theme-color]').content=user.preferences.theme==='light'?'#eef5f3':'#0a1e20';render();}
-function openGame(id){const g=(user.tab==='schedule'?scheduleDashboard?.getGame(id):null)||games.find(x=>x.id===id)||seasonGames().find(x=>x.id===id)||user.watched[id]?.game;if(!g)return;statsController?.abort();statsGeneration++;statsTab='overview';statsCategory='offense';selectedGame=g;$('dialogDate').textContent=dateLabel(g.date);const a=g.teams.find(t=>t.side==='away')||g.teams[0],h=g.teams.find(t=>t.side==='home')||g.teams[1];$('dialogMatchup').textContent=a.name+' at '+h.name;$('watchedToggle').checked=!!user.watched[id];$('dialogRating').innerHTML=`<div class="dialog-rating">${ratingHTML(g)}</div>`;if(!$('gameDialog').open)lockGameScroll();$('gameDialog').showModal();$('statsMessage').textContent='';renderStats();if(isRevealed(id))loadStats();if(g.state==='pre')showPreview($('matchupPreview'),g,{sport:'nfl',fetchJSON,cutoff:completedSeason(g.season,current?.season??seasonYear(),current?.complete)?18:revealWeek(user.revealThrough,g.season)});else $('matchupPreview').innerHTML='';}
+function openGame(id){const g=(user.tab==='schedule'?scheduleDashboard?.getGame(id):null)||games.find(x=>x.id===id)||seasonGames().find(x=>x.id===id)||user.watched[id]?.game;if(!g)return;statsController?.abort();statsGeneration++;statsTab='overview';statsCategory='offense';selectedGame=g;$('dialogDate').textContent=dateLabel(g.date);const a=g.teams.find(t=>t.side==='away')||g.teams[0],h=g.teams.find(t=>t.side==='home')||g.teams[1];$('dialogMatchup').textContent=a.name+' at '+h.name;$('watchedToggle').checked=!!user.watched[id];$('dialogRating').innerHTML=`<div class="dialog-rating">${ratingHTML(g)}</div>`;if(!$('gameDialog').open)lockGameScroll();$('gameDialog').showModal();$('statsMessage').textContent='';renderStats();if(isRevealed(id))loadStats();if(g.state==='pre')showPreview($('matchupPreview'),g,{sport:'nfl',fetchJSON,cutoff:completedSeason(g.season,current?.season??seasonYear(),current?.complete)?18:revealWeek(user.revealThrough,g.season)});else clearPreview($('matchupPreview'));}
 document.addEventListener('click',e=>{const card=e.target.closest('[data-game]');if(card)openGame(card.dataset.game);const tab=e.target.closest('[data-tab]');if(tab)setTab(tab.dataset.tab);});
 $('closeDialog').onclick=()=>$('gameDialog').close();$('gameDialog').addEventListener('click',e=>{if(e.target===$('gameDialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
 $('watchedToggle').onchange=()=>{if(!selectedGame)return;const id=selectedGame.id;if($('watchedToggle').checked){user.watched[id]={game:selectedGame,watchedAt:new Date().toISOString()};user.revealed[id]=true;delete user.preGameReveals[id];}else delete user.watched[id];statsController?.abort();statsGeneration++;saveUser();render();renderStats();if(isRevealed(id))loadStats();};

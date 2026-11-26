@@ -1,8 +1,9 @@
 import {championshipFinished} from './reveal-policy.js?v=23';
 import {CLUBS,DEFAULT_FAVORITES,esc,gameDay,shiftDay,validDay,team,readGame,revealAllowed,advanceCutoff,rateBaseball,eachLimit} from './baseball-data.js?v=23';
 
+import {initMLBStats} from './mlb-season.js?v=24';
 import {analysisHTML} from './game-analysis.js?v=24';
-import {showPreview} from './matchup-preview.js?v=24';
+import {showPreview,clearPreview} from './matchup-preview.js?v=24';
 const $=id=>document.getElementById(id);
 const SITE='https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/';
 const TABLES='https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings';
@@ -31,7 +32,7 @@ function observeSeason(feed){
  const year=nowYear();
  if(finishedYear===year||!championshipFinished(feed,'mlb',year))return;
  finishedYear=year;
- if(tab==='Settings')syncCutoff();
+ if(tab==='Settings')syncCutoff();if(tab==='Stats')mlbSeasonStats.activate();
  if(lists[tab])renderList(tab);
  if(selected)showDetails();
 }
@@ -205,7 +206,7 @@ function renderDialog(){
  const g=latestDetails(selected),started=g.state==='live'||g.state==='final',shown=revealed(g);
  $('mlbDialogTitle').textContent=g.teams.map(t=>t.name).join(' at ');
  $('mlbDialogActions').innerHTML=started?`${shown?'':'<button class="button primary" id="mlbReveal">Reveal score &amp; stats</button>'}${g.state==='final'?`<label class="baseball-check"><input id="mlbWatched" type="checkbox" ${prefs.watched[g.id]?'checked':''}> Watched</label>`:''}`:'';
- $('mlbBox').innerHTML=shown?boxHTML(g,details.get(g.id)?.summary):'';if(g.state!=='upcoming')$('mlbPreview').innerHTML='';
+ $('mlbBox').innerHTML=shown?boxHTML(g,details.get(g.id)?.summary):'';if(g.state!=='upcoming')clearPreview($('mlbPreview'));
  $('mlbDialogRating').textContent=rating(g)!=null?rating(g).toFixed(1)+' /10'+(g.state==='live'?' · Live':''):'';
  error('mlbDialogStatus',started?(shown?'':'Scores and stats are hidden.'):'Scores will be available once the game starts.');
  const reveal=$('mlbReveal');
@@ -245,7 +246,7 @@ function syncRefresh(){
  button.setAttribute('aria-label',label);button.title=label;
 }
 function setTab(next){
- viewRequest?.abort();tab=next;
+ mlbSeasonStats.cancel();viewRequest?.abort();tab=next;
  for(const button of document.querySelectorAll('[data-mlb-tab]')){
   const active=button.dataset.mlbTab===next;button.classList.toggle('active',active);
   if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -258,6 +259,7 @@ function setTab(next){
  syncRefresh();
 }
 
+const mlbSeasonStats=initMLBStats({fetchJSON:(p,s)=>fetchJSON(SITE+p,s),clubs:CLUBS,prefs,nowYear,finishedYear:()=>finishedYear});
 const today=gameDay();
 $('mlbDate').value=today;$('mlbBestDate').value=today;$('mlbBestDate').max=today;
 for(const id of ['mlbSeason','mlbStandingsYear','mlbCutoffYear']){
@@ -270,7 +272,7 @@ $('mlbPrev').onclick=()=>{$('mlbDate').value=shiftDay($('mlbDate').value||gameDa
 $('mlbNext').onclick=()=>{$('mlbDate').value=shiftDay($('mlbDate').value||gameDay(),1);loadGames();};
 $('mlbToday').onclick=()=>{$('mlbDate').value=gameDay();loadGames();};
 $('mlbLatest').onclick=()=>loadGames(gameDay(),{latest:true});
-$('mlbRefresh').onclick=()=>({Games:loadGames,Best:loadBest,Schedule:loadSchedule,Standings:standingsRevealed?loadStandings:null}[tab]?.());
+$('mlbRefresh').onclick=()=>({Games:loadGames,Best:loadBest,Schedule:loadSchedule,Standings:standingsRevealed?loadStandings:null,Stats:mlbSeasonStats.load}[tab]?.());
 $('mlbRank').onclick=()=>loadBest();
 $('mlbBestFavorites').onchange=()=>renderList('Best');
 $('mlbTeam').onchange=()=>{prefs.scheduleTeam=$('mlbTeam').value;save();renderTeams();loadSchedule();};
@@ -294,7 +296,7 @@ document.addEventListener('click',e=>{
  if(selected){$('mlbDialog').showModal();showDetails();}
 });
 document.addEventListener('change',e=>{const id=e.target.dataset?.mlbFavorite;if(id)setFavorite(id,e.target.checked);});
-$('mlbDialog').addEventListener('close',()=>{boxRequest?.abort();selected=null;$('mlbBox').innerHTML='';});
+$('mlbDialog').addEventListener('close',()=>{boxRequest?.abort();selected=null;clearPreview($('mlbPreview'));$('mlbBox').innerHTML='';});
 setInterval(()=>{
  if(document.hidden||nflPrefs.autoRefresh===false)return;
  if(selected){if(latestDetails(selected).state==='live')showDetails({force:true});}

@@ -20,3 +20,5 @@ export async function showPreview(el,g,{sport,fetchJSON,cutoff}){
  const anticipation=strength.every(Number.isFinite)?(1+9*(1-Math.abs(strength[0]-strength[1]))).toFixed(1):null;
  el.innerHTML='<section class="panel game-analysis"><h3>Matchup preview</h3><p class="small">Only completed regular-season games before kickoff and within your reveal cutoff. '+(errors.length?'Some schedule requests failed; data is partial.':'')+'</p>'+(records.some(r=>r.length)?'<div class="stats-table-scroll"><table class="stats-table"><thead><tr><th>Metric</th>'+teams.map(t=>'<th>'+esc(t.abbr)+'</th>').join('')+'</tr></thead><tbody>'+metrics.map(r=>'<tr><th>'+esc(r[0])+'</th><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>').join('')+'</tbody></table></div>'+(anticipation?'<p><strong>Anticipation '+anticipation+' / 10</strong> <small>· record parity, not a game prediction</small></p>':''):'<p>No results are available within your reveal cutoff.</p>')+'</section>';
 }
+
+export function clearPreview(el){if(!el)return;runs.get(el)?.abort();runs.delete(el);el.innerHTML='';}
