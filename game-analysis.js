@@ -7,7 +7,7 @@ export function playsFor(summary,mlb=false){
 export function elapsed(p,summary){
  const q=Number(p.period?.number),c=String(p.clock?.displayValue||'').split(':').map(Number);
  if(!q||c.length!==2||!c.every(Number.isFinite))return null;
- const postseason=Number(summary?.header?.season?.type)===3,ot=postseason?900:600;
+ const postseason=Number(summary?.header?.season?.type??summary?.header?.seasonType?.type)===3,year=Number(summary?.header?.season?.year),ot=postseason||(year&&year<2017)?900:600;
  return q<=4?(q-1)*900+Math.max(0,900-c[0]*60-c[1]):3600+(q-5)*ot+Math.max(0,ot-c[0]*60-c[1]);
 }
 export function probabilityPoints(summary,mlb=false){

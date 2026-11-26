@@ -1,4 +1,4 @@
-import {elapsed as gameElapsed, probabilityPoints} from './game-analysis.js?v=24';
+import {elapsed as gameElapsed} from './game-analysis.js?v=25';
 // Only these aggregated fields leave the rating engine. No scores, events, or probabilities.
 export const RATING_VERSION = 2;
 const clamp = (v, lo=0, hi=1) => Math.max(lo, Math.min(hi, v));
@@ -32,7 +32,7 @@ export function rateGame(summary) {
     prevTime=time;
   }
   const timeById=new Map(gamePlays.map(p=>[String(p.id),elapsed(p)]));
-  const probabilities=(summary.winprobability||[]).map(p=>({p:Number(p.homeWinPercentage),time:timeById.get(String(p.playId))})).filter(x=>Number.isFinite(x.p)&&x.p>=0&&x.p<=1&&x.time!==undefined).sort((a,b)=>a.time-b.time);
+  const probabilities=(summary.winprobability||[]).filter(p=>p.homeWinPercentage!=null&&p.homeWinPercentage!=='').map(p=>({p:Number(p.homeWinPercentage),time:timeById.get(String(p.playId))})).filter(x=>Number.isFinite(x.p)&&x.p>=0&&x.p<=1&&x.time!==undefined).sort((a,b)=>a.time-b.time);
   let suspense=0, suspenseDuration=0, lateSuspense=0, lateSuspenseDuration=0, swings=0, prev=probabilities[0];
   for(const point of probabilities.slice(1)){
     const dt=point.time-prev.time;
@@ -55,7 +55,7 @@ export function rateGame(summary) {
     let low=1;
     for(let i=0;i<ps.length-2;i++){low=Math.min(low,ps[i]);if(low<=.35)comeback=Math.max(comeback,Math.min(ps[i],ps[i+1],ps[i+2])-low);}
   }
-  const drama=tenth(1+9*(.25*closeness+.20*tension+.25*lateTension+.20*volatility+.10*clamp(comeback/.65)));
+  const drama=tenth(1+9*(.25*closeness+.20*tension+.25*lateTension+.20*volatility+.10*(enoughProb?clamp(comeback/.65):closeness)));
   const snaps=gamePlays.filter(p=>Number(p.start?.down)>0 && !/timeout|end of|two.minute|kneel|spike/i.test(p.type?.text||'') && !p.isPenalty);
   if(snaps.length<12) return null;
   const explosive=snaps.filter(p=>Number(p.statYardage)>=20).length/snaps.length;
@@ -70,9 +70,13 @@ export function rateGame(summary) {
   const defense=clamp((defensive+stops)/(Math.max(1,snaps.length)*.12));
   const specialTeams=clamp(special/Math.max(1,gamePlays.length)*35);
   const action=tenth(1+9*(.32*clamp(explosive/.10)+.22*clamp(productive/.36)+.19*clamp(scoringRate/.65)+.20*defense+.07*specialTeams));
-  const seasonType=Number(summary.header?.season?.type);
+  const seasonType=Number(summary.header?.season?.type??summary.header?.seasonType?.type);
   const stage=seasonType===3?1:0;
   const notes=(summary.header?.competitions?.[0]?.notes||[]).map(n=>n.headline||'').join(' ');
-  const significance=stage?(/super bowl/i.test(notes)?10:/conference/i.test(notes)?9:8):null;
+  const ids=(summary.header?.competitions?.[0]?.competitors||[]).map(t=>String(t.team?.id??t.id));
+  const divisions=[['2','15','17','20'],['33','4','5','23'],['34','11','30','10'],['7','12','13','24'],['6','19','21','28'],['3','8','9','16'],['1','29','18','27'],['22','14','25','26']];
+  const divisional=ids.length===2&&divisions.some(d=>ids.every(id=>d.includes(id)));
+  const week=Number(summary.header?.week?.number)||0;
+  const significance=stage?(/super bowl/i.test(notes)?10:/conference/i.test(notes)?9:8):seasonType===2&&divisional?(week>=14?8:7):null;
   return {overall:tenth(.75*drama+.25*action),drama,action,significance,provisional:!complete,confidence:enoughProb?'full':'basic',version:RATING_VERSION};
 }

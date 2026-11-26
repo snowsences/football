@@ -1,9 +1,9 @@
 import {championshipFinished} from './reveal-policy.js?v=23';
 import {CLUBS,DEFAULT_FAVORITES,esc,gameDay,shiftDay,validDay,team,readGame,revealAllowed,advanceCutoff,rateBaseball,eachLimit} from './baseball-data.js?v=23';
 
-import {initMLBStats} from './mlb-season.js?v=24';
-import {analysisHTML} from './game-analysis.js?v=24';
-import {showPreview,clearPreview} from './matchup-preview.js?v=24';
+import {initMLBStats} from './mlb-season.js?v=25';
+import {analysisHTML} from './game-analysis.js?v=25';
+import {showPreview,clearPreview} from './matchup-preview.js?v=25';
 const $=id=>document.getElementById(id);
 const SITE='https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/';
 const TABLES='https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings';
@@ -218,7 +218,7 @@ async function showDetails({force=false}={}){
  if(!selected)return;
  boxRequest?.abort();
  renderDialog();
- const game=latestDetails(selected),id=game.id,shown=revealed(game);if(game.state==='upcoming'){showPreview($('mlbPreview'),game,{sport:'mlb',fetchJSON:(p,s)=>fetchJSON(SITE+p,s),cutoff:prefs.cutoffs?.[game.season]});return;}
+ const game=latestDetails(selected),id=game.id,shown=revealed(game);if(game.state==='upcoming'){showPreview($('mlbPreview'),game,{sport:'mlb',fetchJSON:(p,s)=>fetchJSON(SITE+p,s),cutoff:game.season<nowYear()||finishedYear===game.season?game.season+'-12-31':prefs.cutoffs?.[game.season],getRating:id=>ratings.get(id)});return;}
  if((!shown&&((game.state!=='final'&&game.state!=='live')||rating(game)!=null))||(!force&&game.state==='final'&&details.get(id)?.game.state==='final'))return;
  boxRequest=new AbortController();const {signal}=boxRequest;
  error('mlbDialogStatus',shown?'Loading box score…':'Checking spoiler-free rating…');
@@ -255,7 +255,7 @@ function setTab(next){
  if(tab==='Games')loadGames();
  if(tab==='Schedule')loadSchedule();
  if(tab==='Standings'){standingsRevealed=false;$('mlbStandingsList').innerHTML='';error('mlbStandingsStatus','Standings include results beyond your reveal date.');}
- if(tab==='Settings')syncCutoff();
+ if(tab==='Settings')syncCutoff();if(tab==='Stats')mlbSeasonStats.activate();
  syncRefresh();
 }
 
