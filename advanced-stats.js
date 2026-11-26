@@ -1,4 +1,4 @@
-import {aggregateSeason,NFL_TEAMS} from './season-stats.js?v=24';
+import {aggregateSeason,NFL_TEAMS} from './season-stats.js?v=25';
 import {teamExplorer,playerSplitsHTML} from './season-explorer.js?v=25';
 import {extractStats} from './stats.js?v=7';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
