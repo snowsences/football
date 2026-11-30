@@ -1,0 +1,39 @@
+/* Gladhander design system · single source for visual decisions. */
+:root {
+  color-scheme: dark;
+  --color-bg: #10151c; --color-surface: #1b2430; --color-surface-raised: #253344;
+  --color-input: #2b3847; --color-border: #34404e /* legacy divider alias only; never an element outline */; --color-divider: #26313d;
+  --color-text: #edf2f7; --color-muted: #a8b6c7; --color-subtle: #c2cbd6;
+  --color-accent: #b6d3f2; --color-on-accent: #14212e; --color-selected: #27394b;
+  --color-focus: #d7e8ff; --color-warning: #f2c587; --color-success: #99dfbb;
+  --color-danger: #ffb4b4; --color-danger-bg: #43262b; --color-black: #000;
+  --color-scrim: #000b; --color-glass: #10151cf5; --color-player-panel: #111c;
+  --color-poster-start: #314359; --color-poster-end: #18212b;
+  --color-poster-label: #111c29e8; --color-poster-label-text: #e5effa;
+  --color-poster-gradient: #0a1015e8; --color-poster-bottom: #080d12fa;
+  --color-toast: #334b64; --color-preview: #252b35;
+  --space-0: 0px; --space-1: 4px; --space-2: 8px; --space-3: 12px;
+  --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
+  --space-10: 40px; --space-12: 48px;
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 16px; --radius-pill: 999px;
+  --font-family: system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --text-xs: 12px; --text-sm: 14px; --text-body: 16px; --text-lg: 18px;
+  --text-xl: 22px; --text-2xl: 28px; --text-display: clamp(26px,3vw,40px);
+  --weight-normal: 400; --weight-medium: 500; --weight-semibold: 650; --weight-bold: 700;
+  --line-body: 1.5; --line-tight: 1.2;
+  --control-height: 44px; --control-padding: var(--space-4); --control-gap: var(--space-2);
+  --icon-size: 20px; --focus-width: 3px; --focus-offset: 3px;
+  --poster-size: 155px; --layout-gutter: 4vw; --grid-gap: var(--space-4);
+  --duration-fast: 120ms; --duration-normal: 200ms; --ease-standard: cubic-bezier(.2,.75,.25,1);
+  --shadow-card: 0 4px 16px #0004; --shadow-dialog: 0 15px 80px #0009;
+  --z-header: 5; --z-player: 20; --z-toast: 30;
+  /* Compatibility aliases for older feature markup. New code uses semantic tokens. */
+  --bg: var(--color-bg); --surface: var(--color-surface); --accent: var(--color-accent); --muted: var(--color-muted); --line: var(--color-border);
+  font-family: var(--font-family); color: var(--color-text); background: var(--color-bg);
+}
+.tv-mode { --control-height: 52px; --control-padding: var(--space-5); --focus-offset: 2px; --text-body: 18px; --text-sm: 16px; --layout-gutter: 3vw; }
+@media(max-width:720px) { :root { --grid-gap: var(--space-2); --control-padding: var(--space-3); } }
+@media(prefers-reduced-motion:reduce) { :root { --duration-fast: 0ms; --duration-normal: 0ms; } }
+
+/* Optional brand theme: geometry and interactions remain identical. */
+[data-gh-theme="warm"] { --color-bg:#171816; --color-surface:#20211f; --color-surface-raised:#292b27; --color-input:#30322d; --color-border:#353730; --color-divider:#30312c; --color-text:#f1eee7; --color-muted:#a5a79d; --color-subtle:#c8c9be; --color-accent:#d5b474; --color-on-accent:#1e1b14; --color-selected:#332d21; --color-focus:#f3d79e; --color-success:#87b896; --color-danger:#e8a09b; --color-toast:#403a2c; }

@@ -64,3 +64,6 @@ feed family and static hosting as the NFL views.
 ## Sports navigation
 
 The installed app is named Sports. The existing repository URL, manifest ID, storage keys, and backup format remain compatible with previous versions. The World Cup tab appears from January 1 of the year before the men's tournament until one calendar month after its final. The 2026 final was July 19; subsequent finals are read from the ESPN feed when identifiable, and cached locally. If the final date is unknown, the tab remains available through the tournament calendar year. During hidden periods, direct World Cup section links open FIFA instead.
+
+## All Sports
+The All Sports tab provides cross-sport match discovery, a spoiler-safe watchlist, unified backup and restoration, and API diagnostics. Ratings remain sport-specific and have not been statistically calibrated across sports. Gladhander 1.1.0 is vendored at commit 5db84a55e18af271bc179da0786862bb4f317aba; Sports-specific layouts retain their existing DOM.
