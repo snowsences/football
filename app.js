@@ -15,7 +15,7 @@ let user=read(STORAGE,{preferences:{showBreakdown:false,autoRefresh:true,theme:'
 user.preferences={showBreakdown:false,autoRefresh:true,theme:'dark',...user.preferences};user.watched=user.watched||{};user.favorites=normalizeFavorites(user.favorites);
 user.revealed=Object.fromEntries(Object.entries(user.revealed||{}).filter(([id,value])=>/^\d+$/.test(id)&&value===true));
 user.preGameReveals=Object.fromEntries(Object.entries(user.preGameReveals||{}).filter(([id,value])=>/^\d+$/.test(id)&&value===true&&user.revealed[id]&&!user.watched[id]));
-for(const id of Object.keys(user.watched))user.revealed[id]=true;setViewing('football/nfl',id,{revealed:true});
+for(const id of Object.keys(user.watched))user.revealed[id]=true; // Legacy history only; explicit shared spoiler overrides stay intact.
 let cache=read(CACHE,{weeks:{},ratings:{}});cache.weeks=cache.weeks||{};cache.ratings=cache.ratings||{};cache.seasons=cache.seasons||{};cache.cardStats=cache.cardStats||{};
 // Migrate previews revealed before this version, using their last saved game state.
 const savedGames=[...Object.values(cache.weeks),...Object.values(cache.seasons),...Object.values(cache.teamSchedules||{})].flatMap(entry=>entry.games||[]);
@@ -174,10 +174,10 @@ async function loadWeek({force=false,newScope=false}={}){
  const token=scope,s=selection(),key=keyFor(s);controller=new AbortController();const signal=controller.signal;busy=true;$('refresh').disabled=true;notify('');
  user.selection=s;saveUser();updateArrows();
  if(newScope){games=cache.weeks[key]?.games||[];if(games.length)render();else{$('gameList').innerHTML='<div class="game-card loading-card" aria-hidden="true"></div><div class="game-card loading-card" aria-hidden="true"></div>';$('listCount').textContent='Loading games…';}}
- const requestController=controller;let timeout=setTimeout(()=>requestController.abort(),45000);
+ const requestController=controller;let timeout=setTimeout(()=>requestController.abort(),25000);
  try{
-  const response=await fetchJSON(`scoreboard?dates=${s.season}&seasontype=${s.type}&week=${s.week}`,signal);if(token!==scope)return;
-  games=(response.events||[]).map(e=>safeEvent(e,s)).filter(Boolean);cache.weeks[key]={games,time:Date.now()};render();saveCache();
+  const response=await fetchJSON(`scoreboard?dates=${s.season}&seasontype=${s.type}&week=${s.week}`,signal);if(token!==scope)return;if(!Array.isArray(response.events))throw Error('Missing schedule');
+  games=response.events.map(e=>safeEvent(e,s)).filter(Boolean);cache.weeks[key]={games,time:Date.now()};render();saveCache();$('updated').textContent='Updated '+timeFormat.format(new Date());
   const queue=games.filter(g=>g.state!=='pre'&&(force||!cache.ratings[g.id]?.rating||cache.ratings[g.id]?.rating?.provisional||cache.ratings[g.id].rating?.version!==RATING_VERSION||g.state==='in'||Date.now()-cache.ratings[g.id].time>86400000));
   let missing=0;
   async function worker(){while(queue.length){const g=queue.shift();try{const data=await fetchJSON(`summary?event=${g.id}`,signal);if(token!==scope)return;const rating=rateGame(data);if(isRevealed(g.id))cacheStats(g.id,data);cache.ratings[g.id]={rating,time:Date.now()};if(!rating)missing++;render();}catch(e){if(signal.aborted)throw e;missing++;}}}
@@ -187,31 +187,40 @@ async function loadWeek({force=false,newScope=false}={}){
  }catch(e){if(token!==scope)return;const stored=cache.weeks[key];games=stored?.games||games;render();notify(stored?'Could not reach the feed. Showing saved data; ratings may be out of date.':'Could not reach the game feed. Check your connection and try Refresh.');$('updated').textContent=stored?'Saved '+dateLabel(new Date(stored.time).toISOString()):'Not connected';}
  finally{clearTimeout(timeout);if(token===scope){busy=false;$('refresh').disabled=false;}}
 }
-async function initialize(){
- const year=seasonYear();$('season').innerHTML=Array.from({length:year-2001},(_,i)=>`<option value="${year-i}">${year-i}</option>`).join('');
- await refreshCurrentSeason();if(!current)current={season:year,type:1,week:0};
+function initialize(){
+ const year=seasonYear();$('season').innerHTML=Array.from({length:year-2001},(_,i)=>'<option value="'+(year-i)+'">'+(year-i)+'</option>').join('');
+ // Initialize navigation and saved selection synchronously, even if ESPN is offline.
+ const saved=user.selection,known=cache.currentSeason,valid=s=>s&&Number(s.season)>=2002&&Number(s.season)<=year&&[1,2,3].includes(Number(s.type))&&Number(s.week)>=1;
+ const fallbackWeek=Math.max(1,Math.min(18,Math.floor((Date.now()-new Date(year,8,1).getTime())/604800000)+1));
+ current=valid(known)?{...known}: {season:year,type:2,week:fallbackWeek,complete:false,estimated:true};
+ const sel=valid(saved)?saved:current; $('season').value=String(sel.season);$('seasonType').value=String(sel.type);buildWeeks();$('week').value=String(sel.week);if(!$('week').value)$('week').value='1';updateArrows();
+ $('bestSeason').innerHTML=$('season').innerHTML;$('bestSeason').value=$('season').value;
  syncRevealSetting();
- $('bestSeason').innerHTML=$('season').innerHTML;const sel=user.selection||current;$('season').value=String(sel.season);if(!$('season').value)$('season').value=String(year);$('seasonType').value=String(sel.type);if(!$('seasonType').value)$('seasonType').value='2';buildWeeks();$('week').value=String(sel.week);if(!$('week').value)$('week').value='1';
- $('bestSeason').value=$('season').value;scheduleDashboard=initSchedule({fetchJSON,year:current.season,selection:user.schedule,onSelection:value=>{user.schedule=value;saveUser();},parseGame:safeEvent,gameCard,stageLabel,cache,onCache:saveCache,getFavorites:()=>user.favorites,onFavoriteToggle:id=>{user.favorites=user.favorites.includes(id)?user.favorites.filter(team=>team!==id):[...user.favorites,id];saveUser();render();}});if(user.tab==='schedule')scheduleDashboard.activate();seasonDashboard=initSeasonStats({fetchJSON,year:current.season,week:current.type===2?current.week:18,selection:user.seasonStats,getWatched:id=>!!user.watched[id],onSelection:value=>{user.seasonStats=value;saveUser();}});if(user.tab==='stats')seasonDashboard.activate();else await loadWeek({newScope:true});if(user.tab==='best')loadBest();
+ scheduleDashboard=initSchedule({fetchJSON,year:current.season,selection:user.schedule,onSelection:value=>{user.schedule=value;saveUser();},parseGame:safeEvent,gameCard,stageLabel,cache,onCache:saveCache,getFavorites:()=>user.favorites,onFavoriteToggle:id=>{user.favorites=user.favorites.includes(id)?user.favorites.filter(team=>team!==id):[...user.favorites,id];saveUser();render();}});
+ seasonDashboard=initSeasonStats({fetchJSON,year:current.season,week:current.estimated?0:current.type===2?current.week:18,selection:user.seasonStats,getWatched:id=>sharedWatched('football/nfl',id,user.watched[id]),onSelection:value=>{user.seasonStats=value;saveUser();}});
+ const initial=selection(),initialTab=user.tab;
+ setTab(initialTab);
+ // A late metadata response may correct the estimated week only if the user has not moved.
+ refreshCurrentSeason().then(()=>{if(!current?.estimated&&!valid(saved)&&user.tab==='games'&&initialTab==='games'&&keyFor(selection())===keyFor(initial)){const next={season:current.season,type:current.type,week:Math.max(1,current.week)};if(keyFor(next)!==keyFor(initial)){$('season').value=String(next.season);$('seasonType').value=String(next.type);buildWeeks();$('week').value=String(next.week);loadWeek({newScope:true})}}}).catch(()=>{});
 }
-function setTab(tab){if(tab==='watched')tab='schedule';if(!['games','best','schedule','stats','settings'].includes(tab))tab='games';user.tab=tab;saveUser();for(const b of document.querySelectorAll('[data-refresh-tab]'))b.classList.toggle('hidden',b.dataset.refreshTab!==tab);for(const name of ['games','best','schedule','stats','settings'])$(name+'View').classList.toggle('hidden',tab!==name);for(const b of document.querySelectorAll('[data-tab]')){b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');}if(tab==='stats')seasonDashboard?.activate();else seasonDashboard?.cancel();if(tab==='schedule'&&current)scheduleDashboard?.activate();else scheduleDashboard?.cancel();if(tab==='best'&&current){$('bestSeason').value=$('season').value;renderBest();loadBest();}if(tab==='games'&&current)loadWeek({newScope:true});if(tab==='settings'&&current)refreshCurrentSeason();}
+function setTab(tab){if(tab!=='games'&&busy){controller?.abort();scope++;busy=false;$('refresh').disabled=false}if(tab==='watched')tab='schedule';if(!['games','best','schedule','stats','settings'].includes(tab))tab='games';user.tab=tab;saveUser();for(const b of document.querySelectorAll('[data-refresh-tab]'))b.classList.toggle('hidden',b.dataset.refreshTab!==tab);for(const name of ['games','best','schedule','stats','settings'])$(name+'View').classList.toggle('hidden',tab!==name);for(const b of document.querySelectorAll('[data-tab]')){b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false');}if(tab==='stats')seasonDashboard?.activate();else seasonDashboard?.cancel();if(tab==='schedule'&&current)scheduleDashboard?.activate();else scheduleDashboard?.cancel();if(tab==='best'&&current){$('bestSeason').value=$('season').value;renderBest();loadBest();}if(tab==='games'&&current)loadWeek({newScope:true});if(tab==='settings'&&current)refreshCurrentSeason();}
 let seasonRefresh;
 function refreshCurrentSeason(){
  if(!seasonRefresh)seasonRefresh=fetchJSON('scoreboard',AbortSignal.timeout(15000)).then(s=>{
   const season=Number(s.season?.year),type=Number(s.season?.type),week=Number(s.week?.number);
-  if(Number.isInteger(season)&&[1,2,3].includes(type)&&Number.isInteger(week)&&week>=0){const complete=(current?.season===season&&current.complete===true)||championshipFinished(s,'nfl',season),changed=current?.season!==season||current?.complete!==complete;current={season,type,week,complete};syncRevealSetting();if(changed)render();}
+  if(Number.isInteger(season)&&[1,2,3].includes(type)&&Number.isInteger(week)&&week>=0){const complete=(current?.season===season&&current.complete===true)||championshipFinished(s,'nfl',season),changed=current?.season!==season||current?.complete!==complete;current={season,type,week,complete};cache.currentSeason=current;saveCache();syncRevealSetting();if(changed)render();}
  }).catch(()=>{}).finally(()=>{seasonRefresh=null;});
  return seasonRefresh;
 }
 function syncRevealSetting(){
  const year=current?.season||seasonYear(),week=revealWeek(user.revealThrough,year),select=$('revealThroughWeek');
  $('revealThroughSeason').textContent=`${year} NFL season`;
- select.innerHTML=revealChoices(user.revealThrough,current).map(n=>`<option value="${n}">${n?'Week '+n:'None'}</option>`).join('');
+ select.innerHTML=revealChoices(user.revealThrough,current?.estimated?null:current).map(n=>`<option value="${n}">${n?'Week '+n:'None'}</option>`).join('');
  select.value=String(week);
 }
 $('revealThroughWeek').onchange=()=>{
  const year=current?.season||seasonYear(),week=Number($('revealThroughWeek').value);
- if(week>revealWeek(user.revealThrough,year)&&revealChoices(user.revealThrough,current).includes(week)){
+ if(week>revealWeek(user.revealThrough,year)&&revealChoices(user.revealThrough,current?.estimated?null:current).includes(week)){
   user.revealThrough={season:year,week};saveUser();render();
  }
  syncRevealSetting();
@@ -225,7 +234,7 @@ $('season').onchange=()=>{bestController?.abort();bestGeneration++;bestBusy=fals
 $('previousWeek').onclick=()=>{if(Number($('week').value)>1){$('week').value=String(Number($('week').value)-1);loadWeek({newScope:true})}};
 $('nextWeek').onclick=()=>{if(Number($('week').value)<$('week').options.length){$('week').value=String(Number($('week').value)+1);loadWeek({newScope:true})}};
 $('currentWeek').onclick=()=>{if(!current)return;bestController?.abort();bestGeneration++;bestBusy=false;$('season').value=String(current.season);$('seasonType').value=String(current.type);buildWeeks();$('week').value=String(current.week);$('bestSeason').value=$('season').value;renderBest();loadWeek({newScope:true})};
-$('refresh').onclick=()=>loadWeek({force:true});$('sort').onchange=()=>{user.sort=$('sort').value;saveUser();render();};
+$('refresh').onclick=()=>loadWeek({force:true,newScope:true});$('sort').onchange=()=>{user.sort=$('sort').value;saveUser();render();};
 $('showBreakdown').onchange=()=>{user.preferences.showBreakdown=$('showBreakdown').checked;saveUser();applyPreferences()};$('autoRefresh').onchange=()=>{user.preferences.autoRefresh=$('autoRefresh').checked;saveUser();applyPreferences()};$('theme').onchange=()=>{user.preferences.theme=$('theme').value;saveUser();applyPreferences()};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});$('install').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;}else $('installHelp').classList.remove('hidden')};
 $('exportData').onclick=()=>{const blob=new Blob([JSON.stringify({app:'football',version:1,exportedAt:new Date().toISOString(),data:user},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='sports-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('backupNotice').textContent='Backup exported.';};
@@ -239,7 +248,7 @@ setInterval(()=>{if(!document.hidden&&user.preferences.autoRefresh&&user.tab==='
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 document.addEventListener('error',e=>{if(e.target?.matches?.('.team-logo img'))e.target.parentElement.classList.add('image-failed');},true);
 $('gameFilter').value=user.gameFilter==='favorites'?'favorites':'all';$('gameFilter').onchange=()=>{user.gameFilter=$('gameFilter').value;saveUser();render();};
-$('sort').value=user.sort==='rating'?'rating':'date';applyPreferences();setTab(user.tab);initialize();
+$('sort').value=user.sort==='rating'?'rating':'date';applyPreferences();try{initialize()}catch(e){console.error('NFL startup failed',e);notify('NFL could not initialize. Try refreshing the page.');$('updated').textContent='Startup unavailable';$('refresh').disabled=false;}
 // Expose only the same spoiler-free game fields as the visible interface.
 if(document.modelContext?.registerTool){try{const lifecycle=new AbortController();window.addEventListener('pagehide',()=>lifecycle.abort(),{once:true});Promise.resolve(document.modelContext.registerTool({name:'get_spoiler_free_games',title:'Get spoiler-free game ratings',description:'Read the selected week’s NFL matchups and watch recommendations, without scores or game events.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,untrustedContentHint:true},execute(input){if(!input||typeof input!=='object'||Object.keys(input).length)throw Error('No input fields expected.');return games.map(g=>({id:g.id,date:g.date,teams:g.teams.map(t=>t.name),rating:ratingFor(g)?.overall??null,provisional:ratingFor(g)?.provisional??null}));}},{signal:lifecycle.signal})).catch(()=>{});}catch{}}
 
