@@ -1,17 +1,17 @@
-# Football
+# Sports
 
 An installable, spoiler-free NFL PWA for GitHub Pages. No build step, Firebase, Cloudinary, API key, or server required.
 
 ## Publish
 
-1. Create or use a GitHub repository (for example, `Football`).
+1. Create or use a GitHub repository (for example, `sports`).
 2. Copy the contents of this folder into the repository root. `index.html` must be at the root, alongside `app.js`, `sw.js`, and the `logos` folder. Include `.nojekyll` (a hidden file).
 3. Commit and push to `main` using GitHub Desktop or Git.
 4. In the repository, go to Settings → Pages. Choose Deploy from a branch, `main`, and `/(root)`, then Save.
 5. Open the HTTPS URL shown by GitHub Pages once publication finishes.
-6. In Football, open Settings → Install app. You can also use your browser's install option. On iPhone, open the site in Safari and use Share → Add to Home Screen.
+6. In Sports, open Settings → Install app. You can also use your browser's install option. On iPhone, open the site in Safari and use Share → Add to Home Screen.
 
-The app uses relative paths and supports project URLs such as `https://YOUR-USERNAME.github.io/Football/` and custom domains.
+The app uses relative paths and supports project URLs such as `https://YOUR-USERNAME.github.io/football/` and custom domains.
 
 ## Data
 
@@ -60,3 +60,7 @@ reveal dates are saved locally, separately from NFL preferences. Division
 standings require a separate reveal since they reflect the latest available
 results for the selected season. The MLB views use the same unofficial ESPN
 feed family and static hosting as the NFL views.
+
+## Sports navigation
+
+The installed app is named Sports. The existing repository URL, manifest ID, storage keys, and backup format remain compatible with previous versions. The World Cup tab appears from January 1 of the year before the men's tournament until one calendar month after its final. The 2026 final was July 19; subsequent finals are read from the ESPN feed when identifiable, and cached locally. If the final date is unknown, the tab remains available through the tournament calendar year. During hidden periods, direct World Cup section links open FIFA instead.

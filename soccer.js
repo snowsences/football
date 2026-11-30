@@ -1,8 +1,11 @@
+import {worldCupVisible} from './sports-nav.js?v=2';
 import {rate,VERSION,number,minute,events,goalEvents,teamsStats} from './soccer-rating.js?v=2';
 const $=id=>document.getElementById(id),SITE='https://site.api.espn.com/apis/site/v2/sports/soccer/',STAND='https://site.api.espn.com/apis/v2/sports/soccer/';
 const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch{return f}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const section=['fifa','epl','world'].includes(new URLSearchParams(location.search).get('section'))?new URLSearchParams(location.search).get('section'):'fifa';
+const requested=new URLSearchParams(location.search).get('section');
+const section=['fifa','epl','world'].includes(requested)&&!(requested==='world'&&!worldCupVisible())?requested:'fifa';
+if(requested==='world'&&section!=='world'){const url=new URL(location.href);url.searchParams.set('section','fifa');history.replaceState(null,'',url.href)}
 const YEAR=new Date().getFullYear(),worldYear=YEAR+(4-((YEAR-2026)%4+4)%4)%4;
 const comps={
  epl:[['eng.1','English Premier League','club',false]],
@@ -86,7 +89,7 @@ function switchTab(t,force=false){if(t==='bracket'&&!comp()[3])t='games';tab=t;c
 function onCompetitionChange(){pref.league[section]=league();save();populateSeasons();document.querySelector('[data-tab="bracket"]').hidden=!comp()[3];games=[];best=[];switchTab(tab==='best'?'best':tab)}
 $('league').innerHTML=comps[section].map(c=>'<option value="'+c[0]+'">'+esc(c[1])+'</option>').join('');if(comps[section].some(c=>c[0]===pref.league[section]))$('league').value=pref.league[section];else if(section==='world'&&YEAR!==worldYear)$('league').value='fifa.worldq.uefa';
 if(section==='epl')$('leagueLabel').classList.add('hidden');
-document.title=({fifa:'FIFA',epl:'EPL',world:'World Cup'})[section]+' · Football';document.querySelector('.sport-switch a[href="soccer.html?section='+section+'"]')?.setAttribute('aria-current','page');populateSeasons();document.querySelector('[data-tab="bracket"]').hidden=!comp()[3];
+document.title=({fifa:'FIFA',epl:'EPL',world:'World Cup'})[section]+' · Sports';document.querySelector('.sport-switch a[href="soccer.html?section='+section+'"]')?.setAttribute('aria-current','page');populateSeasons();document.querySelector('[data-tab="bracket"]').hidden=!comp()[3];
 $('league').onchange=onCompetitionChange;$('season').onchange=()=>{autoWorldDate=comp()[2]==='world';setDates();games=[];best=[];switchTab(tab)};$('day').onchange=()=>{autoWorldDate=false;if($('day').value)loadGames()};$('gameRange').onchange=()=>loadGames();$('gameTeam').onchange=renderGames;$('watchedFilter').onchange=renderBest;$('findBest').onclick=()=>loadBest();$('pause').onclick=()=>{controller?.abort();generation++;saveCache();$('pause').classList.add('hidden');$('progress').classList.add('hidden');$('bestStatus').textContent='Paused. Find games to resume.'};$('refresh').onclick=()=>tab==='best'?loadBest(true):switchTab(tab,true);
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 document.addEventListener('click',e=>{const match=e.target.closest('[data-match]');if(match){const g=registry.get(match.dataset.match);if(g)openMatch(g)}const reveal=e.target.closest('[data-spoiler]');if(reveal){const label=reveal.dataset.spoiler,k=scope();if(label==='standings'){pref.tableReveal[k]=true;save();loadTable()}else if(label==='bracket'){pref.bracketReveal[k]=true;save();loadBracket()}else if(label==='stats'){pref.statsReveal[k]=true;save();loadStats()}}if(e.target.id==='retryDetail')showDetail()});
