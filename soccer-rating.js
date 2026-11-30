@@ -1,7 +1,7 @@
-export const VERSION=1;
+export const VERSION=2;
 const clamp=(v)=>Math.min(1,Math.max(0,v)), tenth=n=>Math.round((1+9*clamp(n))*10)/10;
 export function number(v){if(v==null||v==='')return null;const s=String(typeof v==='object'?v.value??v.displayValue??'':v).replace(/,/g,'').replace(/%$/,'');return /^-?\d+(\.\d+)?$/.test(s)?Number(s):null}
-export function minute(event){const v=String(event.clock?.displayValue??event.time?.displayValue??'').trim(),m=v.match(/^(\d+)(?:\s*\+\s*(\d+))?(?::\d+)?\s*['’]?$/);return m?Number(m[1])+Number(m[2]||0):null}
+export function minute(event){const v=String(event.clock?.displayValue??event.time?.displayValue??'').replace(/['’′]/g,'').trim(),m=v.match(/^(\d+)(?:\s*\+\s*(\d+))?(?::\d+)?\s*['’]?$/);return m?Number(m[1])+Number(m[2]||0):null}
 export function events(summary){const raw=Array.isArray(summary.keyEvents)?summary.keyEvents:Array.isArray(summary.plays)?summary.plays:[];const seen=new Set();return raw.filter(e=>{if(e.id!=null){const id=String(e.id);if(seen.has(id))return false;seen.add(id)}return true})}
 export function goalEvents(summary){return events(summary).filter(e=>!e.shootout&&Number(e.period?.number||0)!==5&&!/shootout|penalty shoot-out|missed|saved|disallowed|overturned/i.test(e.type?.text||'')&&(e.scoringPlay===true||/^(goal|own goal|penalty goal|penalty scored|penalty - scored)$/i.test(e.type?.text||'')))}
 export function teamsStats(summary){const raw=summary.boxscore?.teams||summary.teamStats||[];return Array.isArray(raw)?raw:[]}
