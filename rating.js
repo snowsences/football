@@ -1,6 +1,6 @@
 import {elapsed as gameElapsed} from './game-analysis.js?v=25';
 // Only these aggregated fields leave the rating engine. No scores, events, or probabilities.
-export const RATING_VERSION = 3;
+export const RATING_VERSION = 4;
 const clamp = (v, lo=0, hi=1) => Math.max(lo, Math.min(hi, v));
 const tenth = v => Math.round(clamp(v, 1, 10)*10)/10;
 
@@ -20,7 +20,7 @@ export function rateGame(summary) {
   if(gamePlays.length<20 || (!complete && lastElapsed<600)) return null;
   if(complete && lastElapsed<3300) return null;
   let competitive=0, lateClose=0, duration=0, lateDuration=0;
-  let prevTime=0, prevMargin=0;
+  let prevTime=0, prevMargin=0, previousDiff=0,lastLeader=0,lateReversals=0,lateTies=0,lateDecisive=0,deficits=[0,0],recovered=0;const college=!!summary.collegeFootball;
   for(const p of gamePlays){
     const time=elapsed(p); if(time===null||time<prevTime) continue;
     const dt=time-prevTime;
@@ -28,7 +28,7 @@ export function rateGame(summary) {
     competitive+=closeness*dt; duration+=dt;
     const lateDt=Math.max(0,time-Math.max(prevTime,2700));
     lateClose+=closeness*lateDt; lateDuration+=lateDt;
-    if(Number.isFinite(Number(p.homeScore))&&Number.isFinite(Number(p.awayScore))) prevMargin=Math.abs(Number(p.homeScore)-Number(p.awayScore));
+    if(p.homeScore!=null&&p.awayScore!=null&&Number.isFinite(Number(p.homeScore))&&Number.isFinite(Number(p.awayScore))){const diff=Number(p.homeScore)-Number(p.awayScore),leader=Math.sign(diff),changed=diff!==previousDiff;deficits[0]=Math.max(deficits[0],-diff);deficits[1]=Math.max(deficits[1],diff);if(diff>=0)recovered=Math.max(recovered,deficits[0]);if(diff<=0)recovered=Math.max(recovered,deficits[1]);if(changed&&time>=2700){if(leader&&lastLeader&&leader!==lastLeader)lateReversals++;if(!leader&&previousDiff)lateTies++;if(time>=3300&&Math.abs(previousDiff)<=8&&Math.abs(diff)<=8&&leader!==Math.sign(previousDiff))lateDecisive++;}if(leader)lastLeader=leader;previousDiff=diff;prevMargin=Math.abs(diff);}
     prevTime=time;
   }
   const timeById=new Map(gamePlays.map(p=>[String(p.id),elapsed(p)]));
@@ -55,7 +55,8 @@ export function rateGame(summary) {
     let low=1;
     for(let i=0;i<ps.length-2;i++){low=Math.min(low,ps[i]);if(low<=.35)comeback=Math.max(comeback,Math.min(ps[i],ps[i+1],ps[i+2])-low);}
   }
-  const drama=tenth(1+9*(.25*closeness+.20*tension+.25*lateTension+.20*volatility+.10*(enoughProb?clamp(comeback/.65):closeness)));
+  const overtime=gamePlays.some(p=>Number(p.period?.number)>4),closeFinish=prevMargin<=8,lateEvents=clamp((lateReversals+lateTies*.65+lateDecisive*.75)/3),recovery=Math.max(clamp(recovered/21),enoughProb?clamp(comeback/.65):0),otRounds=college?Math.max(0,...gamePlays.map(p=>Number(p.period?.number)||0))-4:0;
+  const drama=tenth(1+9*clamp(.20*closeness+.15*tension+.22*lateTension+.13*volatility+.12*recovery+.10*lateEvents+.08*(closeFinish?1:0)+(overtime?.06:0)+(college?clamp(otRounds/4)*.04:0)));
   const snaps=gamePlays.filter(p=>Number(p.start?.down)>0 && !/timeout|end of|two.minute|kneel|spike/i.test(p.type?.text||'') && !p.isPenalty);
   if(snaps.length<12) return null;
   const explosive=snaps.filter(p=>Number(p.statYardage)>=20).length/snaps.length;
@@ -69,7 +70,8 @@ export function rateGame(summary) {
   const special=gamePlays.filter(p=>/block(?:ed)? (?:punt|field goal|kick)|(?:punt|kickoff|kick) return/i.test(description(p))&&(/block/i.test(description(p))||Number(p.statYardage)>=30)).length;
   const defense=clamp((defensive+stops)/(Math.max(1,snaps.length)*.12));
   const specialTeams=clamp(special/Math.max(1,gamePlays.length)*35);
-  const action=tenth(1+9*(.32*clamp(explosive/.10)+.22*clamp(productive/.36)+.19*clamp(scoringRate/.65)+.20*defense+.07*specialTeams));
+  const goalLineStops=snaps.filter(p=>Number(p.start?.yardsToEndzone)<=5&&p.start?.yardsToEndzone!=null&&/sack|intercept|fumble|turnover on downs|no gain/i.test(description(p))).length;
+  const action=tenth(1+9*(.28*clamp(explosive/.10)+.20*clamp(productive/.36)+.17*clamp(scoringRate/.65)+.23*defense+.07*specialTeams+.05*clamp(goalLineStops/3)));
   const seasonType=Number(summary.header?.season?.type??summary.header?.seasonType?.type);
   const stage=seasonType===3?1:0;
   const notes=(summary.header?.competitions?.[0]?.notes||[]).map(n=>n.headline||'').join(' ');

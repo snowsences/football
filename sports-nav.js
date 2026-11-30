@@ -1,4 +1,4 @@
-import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=1';
+import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=2';
 // Men's World Cup visibility: January 1 of the qualifying year until one calendar
 // month after the final. Keep this policy shared across every sport.
 const knownFinals={2026:'2026-07-19'};

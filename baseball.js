@@ -1,6 +1,7 @@
-import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=1';
+import {watched as sharedWatched,revealed as sharedRevealed,setViewing} from './sports-viewing.js?v=1';
+import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=2';
 import {championshipFinished} from './reveal-policy.js?v=23';
-import {CLUBS,DEFAULT_FAVORITES,esc,gameDay,shiftDay,validDay,team,readGame,revealAllowed,advanceCutoff,rateBaseball,eachLimit} from './baseball-data.js?v=23';
+import {CLUBS,DEFAULT_FAVORITES,esc,gameDay,shiftDay,validDay,team,readGame,revealAllowed,advanceCutoff,rateBaseball,rateBaseballDetails,MLB_RATING_VERSION,eachLimit} from './baseball-data.js?v=24';
 
 import {initMLBStats} from './mlb-season.js?v=25';
 import {analysisHTML} from './game-analysis.js?v=25';
@@ -10,16 +11,16 @@ const SITE='https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/';
 const TABLES='https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings';
 function readStorage(key){try{return JSON.parse(localStorage.getItem(key))||{};}catch{return {};}}
 function writeStorage(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
-const key='football-mlb-user-v1',ratingKey='football-mlb-ratings-v1';
+const key='football-mlb-user-v1',ratingKey='football-mlb-ratings-v2';
 const prefs={favorites:[...DEFAULT_FAVORITES],revealed:{},watched:{},cutoffs:{},scheduleTeam:'13',...readStorage(key)};
 const nflPrefs=readStorage('football-user-v1').preferences||{};
 document.documentElement.dataset.theme=nflPrefs.theme==='light'?'light':'dark';
 const save=()=>writeStorage(key,prefs);
-const ratings=new Map(Object.entries(readStorage(ratingKey))),liveRatings=new Map(),details=new Map();
+const ratingParts=readStorage('football-mlb-rating-parts-v2'),ratings=new Map(Object.entries(readStorage(ratingKey))),liveRatings=new Map(),details=new Map();
 const lists={Games:[],Best:[],Schedule:[]};
 let tab='Games',viewRequest,boxRequest,selected=null,finishedYear,standingsRevealed=false;
 const nowYear=()=>Number(gameDay().slice(0,4));
-const revealed=g=>revealAllowed(g,prefs,nowYear(),finishedYear===nowYear());
+const revealed=g=>sharedRevealed('baseball/mlb',g.id,revealAllowed(g,prefs,nowYear(),finishedYear===nowYear()));
 const dateFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',timeZone:'America/New_York'});
 const timeFormat=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
 const numeric=(a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id);
@@ -47,7 +48,7 @@ function card(game){
  const g=latestDetails(game),shown=revealed(g),r=rating(g),[away,home]=g.teams;
  const hasScore=shown&&g.teams.every(t=>scoreNumber(t.score));
  const status=g.state==='final'?'Final':g.state==='live'?'In progress':g.state==='unavailable'?'Delayed or unavailable':'Scheduled';
- return `<button class="game-card" data-mlb-game="${esc(g.id)}"><span class="game-date">${dateFormat.format(new Date(g.date))} · ${timeFormat.format(new Date(g.date))} · ${status}${prefs.watched[g.id]?' · Watched':''}</span><span class="game-teams">${[away,home].map((t,i)=>`${i?'<span class="small">at</span>':''}<span class="team">${logo(t)}<span class="team-name">${esc(t.name)}${shown&&t.record?` <small>(${esc(t.record)})</small>`:''}</span></span>`).join('')}</span><span class="rating-row${hasScore?' has-score':''}">${hasScore?`<span class="card-score">${esc(away.abbr)} ${esc(away.score)} · ${esc(home.abbr)} ${esc(home.score)}</span>`:''}${r!=null?`<span class="rating-value">${r.toFixed(1)}<span class="small"> /10${g.state==='live'?' · Live':''}</span></span>`:`<span class="small">${g.state==='live'||g.state==='final'?'Rating unavailable':''}</span>`}</span></button>`;
+ return `<button class="game-card" data-mlb-game="${esc(g.id)}"><span class="game-date">${dateFormat.format(new Date(g.date))} · ${timeFormat.format(new Date(g.date))} · ${status}${sharedWatched('baseball/mlb',g.id,prefs.watched[g.id])?' · Watched':''}</span><span class="game-teams">${[away,home].map((t,i)=>`${i?'<span class="small">at</span>':''}<span class="team">${logo(t)}<span class="team-name">${esc(t.name)}${shown&&t.record?` <small>(${esc(t.record)})</small>`:''}</span></span>`).join('')}</span><span class="rating-row${hasScore?' has-score':''}">${hasScore?`<span class="card-score">${esc(away.abbr)} ${esc(away.score)} · ${esc(home.abbr)} ${esc(home.score)}</span>`:''}${r!=null?`<span class="rating-value">${r.toFixed(1)}<span class="small"> /10${g.state==='live'?' · Live':''}</span></span>`:`<span class="small">${g.state==='live'||g.state==='final'?'Rating unavailable':''}</span>`}</span></button>`;
 }
 function renderList(which){
  let games=[...lists[which]];
@@ -82,7 +83,7 @@ async function rateList(games,signal,onProgress){
    if(observed?.id===g.id){
     // Keep stage/season from the schedule when a summary omits them.
     Object.assign(g,observed,{stage:g.stage||observed.stage,season:g.season});
-    const r=rateBaseball(summary);
+    const parts=rateBaseballDetails(summary),r=parts?.overall??null;if(parts&&g.state==='final'){ratingParts[g.id]=parts;writeStorage('football-mlb-rating-parts-v2',ratingParts);}
     if(g.state==='final'&&r!==null)ratings.set(g.id,r);
     else if(g.state==='live'){if(r===null)liveRatings.delete(g.id);else liveRatings.set(g.id,r);}
    }
@@ -203,14 +204,14 @@ function boxHTML(g,summary){
 function renderDialog(){
  const g=latestDetails(selected),started=g.state==='live'||g.state==='final',shown=revealed(g);
  $('mlbDialogTitle').textContent=g.teams.map(t=>t.name).join(' at ');
- $('mlbDialogActions').innerHTML=started?`${shown?'':'<button class="button primary" id="mlbReveal">Reveal score &amp; stats</button>'}${g.state==='final'?`<label class="baseball-check"><input id="mlbWatched" type="checkbox" ${prefs.watched[g.id]?'checked':''}> Watched</label>`:''}`:'';
+ $('mlbDialogActions').innerHTML=started?`${shown?'':'<button class="button primary" id="mlbReveal">Reveal score &amp; stats</button>'}${g.state==='final'?`<label class="baseball-check"><input id="mlbWatched" type="checkbox" ${sharedWatched('baseball/mlb',g.id,prefs.watched[g.id])?'checked':''}> Watched</label>`:''}`:'';
  $('mlbBox').innerHTML=shown?boxHTML(g,details.get(g.id)?.summary):'';if(g.state!=='upcoming')clearPreview($('mlbPreview'));
- $('mlbDialogRating').textContent=rating(g)!=null?rating(g).toFixed(1)+' /10'+(g.state==='live'?' · Live':''):'';
+ $('mlbDialogRating').textContent=rating(g)!=null?rating(g).toFixed(1)+' /10'+(g.state==='live'?' · Live':'')+(ratingParts[g.id]?' · Drama '+ratingParts[g.id].drama.toFixed(1)+' · Action '+ratingParts[g.id].action.toFixed(1):''):'';
  error('mlbDialogStatus',started?(shown?'':'Scores and stats are hidden.'):'Scores will be available once the game starts.');
  const reveal=$('mlbReveal');
- if(reveal)reveal.onclick=()=>{prefs.revealed[g.id]=true;save();renderList(tab);showDetails();};
+ if(reveal)reveal.onclick=()=>{prefs.revealed[g.id]=true;setViewing('baseball/mlb',g.id,{revealed:true});save();renderList(tab);showDetails();};
  const watched=$('mlbWatched');
- if(watched)watched.onchange=()=>{prefs.watched[g.id]=watched.checked;if(watched.checked)prefs.revealed[g.id]=true;save();renderList(tab);showDetails();};
+ if(watched)watched.onchange=()=>{prefs.watched[g.id]=watched.checked;setViewing('baseball/mlb',g.id,{watched:watched.checked,...(watched.checked?{revealed:true}:{})});if(watched.checked)prefs.revealed[g.id]=true;save();renderList(tab);showDetails();};
 }
 async function showDetails({force=false}={}){
  if(!selected)return;
@@ -226,7 +227,7 @@ async function showDetails({force=false}={}){
   if(g?.id!==id)throw Error('Game details unavailable');
   details.delete(id);details.set(id,{game:g,summary});
   if(details.size>12)details.delete(details.keys().next().value);
-  const r=rateBaseball(summary);
+  const parts=rateBaseballDetails(summary),r=parts?.overall??null;if(parts&&g.state==='final'){ratingParts[g.id]=parts;writeStorage('football-mlb-rating-parts-v2',ratingParts);}
   if(r!==null&&g.state==='final'){ratings.set(id,r);writeStorage(ratingKey,Object.fromEntries([...ratings].slice(-4000)));}
   else if(r!==null&&g.state==='live')liveRatings.set(id,r);
   renderList(tab);renderDialog();

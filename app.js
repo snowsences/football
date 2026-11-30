@@ -1,8 +1,9 @@
-import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=1';
+import {watched as sharedWatched,revealed as sharedRevealed,setViewing} from './sports-viewing.js?v=1';
+import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=2';
 import {revealWeek,coveredByRevealWeek,revealChoices,completedSeason,championshipFinished} from './reveal-policy.js?v=23';
 import {initSchedule,normalizeFavorites} from './schedule.js?v=19';
 import {initSeasonStats} from './season-stats.js?v=25';
-import {rateGame,RATING_VERSION} from './rating.js?v=26';
+import {rateGame,RATING_VERSION} from './rating.js?v=27';
 import {analysisHTML,percentile} from './game-analysis.js?v=25';
 import {showPreview,clearPreview} from './matchup-preview.js?v=25';
 import {recordHTML,extractStats,scoreHTML,overviewHTML,teamStatsHTML,playerSectionHTML} from './stats.js?v=7';
@@ -13,7 +14,7 @@ let user=read(STORAGE,{preferences:{showBreakdown:false,autoRefresh:true,theme:'
 user.preferences={showBreakdown:false,autoRefresh:true,theme:'dark',...user.preferences};user.watched=user.watched||{};user.favorites=normalizeFavorites(user.favorites);
 user.revealed=Object.fromEntries(Object.entries(user.revealed||{}).filter(([id,value])=>/^\d+$/.test(id)&&value===true));
 user.preGameReveals=Object.fromEntries(Object.entries(user.preGameReveals||{}).filter(([id,value])=>/^\d+$/.test(id)&&value===true&&user.revealed[id]&&!user.watched[id]));
-for(const id of Object.keys(user.watched))user.revealed[id]=true;
+for(const id of Object.keys(user.watched))user.revealed[id]=true;setViewing('football/nfl',id,{revealed:true});
 let cache=read(CACHE,{weeks:{},ratings:{}});cache.weeks=cache.weeks||{};cache.ratings=cache.ratings||{};cache.seasons=cache.seasons||{};cache.cardStats=cache.cardStats||{};
 // Migrate previews revealed before this version, using their last saved game state.
 const savedGames=[...Object.values(cache.weeks),...Object.values(cache.seasons),...Object.values(cache.teamSchedules||{})].flatMap(entry=>entry.games||[]);
@@ -74,9 +75,9 @@ let statsController=null,statsGeneration=0,statsTab='overview',statsCategory='of
 const statsCache=new Map();
 function isRevealed(id){
  const game=selectedGame?.id===id?selectedGame:gameRegistry.get(id);
- return user.revealed[id]===true||!!user.watched[id]||
+ return sharedRevealed('football/nfl',id,user.revealed[id]===true||!!user.watched[id]||
   (game?.state==='post'&&completedSeason(game.season,current?.season??seasonYear(),current?.complete))||
-  coveredByRevealWeek(game,user.revealThrough,current?.season);
+  coveredByRevealWeek(game,user.revealThrough,current?.season));
 }
 function observeGameState(id,state){
  if(selectedGame?.id===id&&(state!=='pre'||selectedGame.state==='pre'))selectedGame.state=state;
@@ -215,10 +216,10 @@ $('revealThroughWeek').onchange=()=>{
  syncRevealSetting();
 };
 function applyPreferences(){syncRevealSetting();$('significance').checked=!!user.preferences.significance;document.documentElement.dataset.theme=user.preferences.theme==='light'?'light':'dark';$('theme').value=user.preferences.theme==='light'?'light':'dark';$('showBreakdown').checked=!!user.preferences.showBreakdown;$('autoRefresh').checked=user.preferences.autoRefresh!==false;$('autoLabel').textContent=user.preferences.autoRefresh?'Auto-refresh on':'Auto-refresh off';document.querySelector('meta[name=theme-color]').content=user.preferences.theme==='light'?'#eef5f3':'#0a1e20';render();}
-function openGame(id){const g=(user.tab==='schedule'?scheduleDashboard?.getGame(id):null)||games.find(x=>x.id===id)||seasonGames().find(x=>x.id===id)||user.watched[id]?.game;if(!g)return;statsController?.abort();statsGeneration++;statsTab='overview';statsCategory='offense';selectedGame=g;$('dialogDate').textContent=dateLabel(g.date);const a=g.teams.find(t=>t.side==='away')||g.teams[0],h=g.teams.find(t=>t.side==='home')||g.teams[1];$('dialogMatchup').textContent=a.name+' at '+h.name;$('watchedToggle').checked=!!user.watched[id];$('dialogRating').innerHTML=`<div class="dialog-rating">${ratingHTML(g)}</div>`;if(!$('gameDialog').open)lockGameScroll();$('gameDialog').showModal();$('statsMessage').textContent='';renderStats();if(isRevealed(id))loadStats();if(g.state==='pre')showPreview($('matchupPreview'),g,{sport:'nfl',fetchJSON,cutoff:completedSeason(g.season,current?.season??seasonYear(),current?.complete)?18:revealWeek(user.revealThrough,g.season),getRating:id=>cache.ratings[id]?.rating?.overall});else clearPreview($('matchupPreview'));}
+function openGame(id){const g=(user.tab==='schedule'?scheduleDashboard?.getGame(id):null)||games.find(x=>x.id===id)||seasonGames().find(x=>x.id===id)||user.watched[id]?.game;if(!g)return;statsController?.abort();statsGeneration++;statsTab='overview';statsCategory='offense';selectedGame=g;$('dialogDate').textContent=dateLabel(g.date);const a=g.teams.find(t=>t.side==='away')||g.teams[0],h=g.teams.find(t=>t.side==='home')||g.teams[1];$('dialogMatchup').textContent=a.name+' at '+h.name;$('watchedToggle').checked=sharedWatched('football/nfl',id,user.watched[id]);$('dialogRating').innerHTML=`<div class="dialog-rating">${ratingHTML(g)}</div>`;if(!$('gameDialog').open)lockGameScroll();$('gameDialog').showModal();$('statsMessage').textContent='';renderStats();if(isRevealed(id))loadStats();if(g.state==='pre')showPreview($('matchupPreview'),g,{sport:'nfl',fetchJSON,cutoff:completedSeason(g.season,current?.season??seasonYear(),current?.complete)?18:revealWeek(user.revealThrough,g.season),getRating:id=>cache.ratings[id]?.rating?.overall});else clearPreview($('matchupPreview'));}
 document.addEventListener('click',e=>{const card=e.target.closest('[data-game]');if(card)openGame(card.dataset.game);const tab=e.target.closest('[data-tab]');if(tab)setTab(tab.dataset.tab);});
 $('closeDialog').onclick=()=>$('gameDialog').close();$('gameDialog').addEventListener('click',e=>{if(e.target===$('gameDialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
-$('watchedToggle').onchange=()=>{if(!selectedGame)return;const id=selectedGame.id;if($('watchedToggle').checked){user.watched[id]={game:selectedGame,watchedAt:new Date().toISOString()};user.revealed[id]=true;delete user.preGameReveals[id];}else delete user.watched[id];statsController?.abort();statsGeneration++;saveUser();render();renderStats();if(isRevealed(id))loadStats();};
+$('watchedToggle').onchange=()=>{if(!selectedGame)return;const id=selectedGame.id;if($('watchedToggle').checked){user.watched[id]={game:selectedGame,watchedAt:new Date().toISOString()};user.revealed[id]=true;setViewing('football/nfl',id,{revealed:true});delete user.preGameReveals[id];}else delete user.watched[id];setViewing('football/nfl',id,{watched:$('watchedToggle').checked,...($('watchedToggle').checked?{revealed:true}:{})});statsController?.abort();statsGeneration++;saveUser();render();renderStats();if(isRevealed(id))loadStats();};
 $('season').onchange=()=>{bestController?.abort();bestGeneration++;bestBusy=false;$('bestSeason').value=$('season').value;renderBest();loadWeek({newScope:true});};$('seasonType').onchange=()=>{buildWeeks();loadWeek({newScope:true})};$('week').onchange=()=>loadWeek({newScope:true});
 $('previousWeek').onclick=()=>{if(Number($('week').value)>1){$('week').value=String(Number($('week').value)-1);loadWeek({newScope:true})}};
 $('nextWeek').onclick=()=>{if(Number($('week').value)<$('week').options.length){$('week').value=String(Number($('week').value)+1);loadWeek({newScope:true})}};
