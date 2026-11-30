@@ -1,1 +1,10 @@
-.sport-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:22px;min-width:0}.sport-switch{display:flex;gap:3px;margin:0;width:max-content;max-width:100%;min-width:0;padding:4px;background:var(--soft);border-radius:10px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.sport-switch::-webkit-scrollbar{display:none}.sport-switch a{display:block;color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:6px;font-weight:500;flex:none;font-size:14px}.sport-switch a[aria-current=page]{color:var(--ink);background:var(--surface)}.sport-switch a[hidden]{display:none!important}.sport-toolbar>.icon-button{flex:none}@media(max-width:480px){.sport-switch a{padding:8px 7px;font-size:12px}.sport-toolbar{gap:5px}.sport-toolbar>.icon-button{min-width:36px;height:36px;padding:7px}}
+/* Sport navigation uses the same tonal selection and geometry as Gladhander tabs. */
+.sport-toolbar{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);margin-bottom:var(--space-4);min-width:0}
+.sport-switch{display:flex;gap:var(--space-1);margin:0;width:max-content;max-width:100%;min-width:0;padding:var(--space-1);background:var(--color-surface);border:0;border-radius:var(--radius-lg);overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.sport-switch::-webkit-scrollbar{display:none}
+.sport-switch a{display:flex;align-items:center;justify-content:center;color:var(--color-muted);text-decoration:none;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);font-weight:var(--weight-medium);flex:none;font-size:var(--text-sm);line-height:var(--line-tight);min-height:36px}
+.sport-switch a[aria-current=page]{color:var(--color-accent);background:var(--color-selected)}
+.sport-switch a[hidden]{display:none!important}
+.sport-toolbar>.icon-button,.sport-toolbar>button{flex:none}
+@media(hover:hover){.sport-switch a:hover{background:var(--color-surface-raised);color:var(--color-text)}}
+@media(max-width:480px){.sport-switch{gap:2px}.sport-switch a{padding:var(--space-2) 6px;font-size:var(--text-xs);min-height:32px}.sport-toolbar{gap:var(--space-1)}.sport-toolbar>button.icon-button[data-ui],.sport-toolbar>button[data-size=icon]{min-width:36px;width:36px;height:36px;min-height:36px}}

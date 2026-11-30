@@ -1,20 +1,89 @@
-/* Sports maps its legacy layout to Gladhander 1.1.0 geometry and dark surfaces. */
-:root:not([data-theme=light]){--bg:var(--color-bg);--surface:var(--color-surface);--soft:var(--color-surface-raised);--ink:var(--color-text);--muted:var(--color-muted);--line:var(--color-divider);--accent:var(--color-accent);--good:var(--color-success);--nav:var(--color-bg)}
-:root:not([data-theme=light]) :is(.button,.icon-button,.game-card,.panel,.settings-panel,dialog,.sport-switch,select,input:not([type=checkbox]):not([type=range]),.cfb-playoff-card,.soccer-tie,.soccer-spoiler){border:0;box-shadow:none}
-:root:not([data-theme=light]) :is(.button.ghost,.icon-button){background:var(--color-surface-raised)}
-:root:not([data-theme=light]) :is(select,input:not([type=checkbox]):not([type=range])){background:var(--color-input)}
-:root:not([data-theme=light]) .button.primary{background:var(--color-accent);color:var(--color-on-accent)}
-:is(.button,.icon-button,.game-card,select,input){border-radius:var(--radius-md)}
-:root:not([data-theme=light]) :is(button,input,select,a):focus-visible{outline:var(--focus-width) solid var(--color-focus);outline-offset:var(--focus-offset)}
-.sport-switch a{padding:8px 10px}@media(max-width:650px){.sport-switch a{padding:8px 7px}.sport-switch{max-width:100%}}
-
-.sports-team-links{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 12px}.sports-team-links a{color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
-
-/* Specialist layouts remain app-owned, native controls use Gladhander. */
-:root[data-theme=light]{--color-bg:var(--bg);--color-surface:var(--surface);--color-surface-raised:var(--soft);--color-input:var(--soft);--color-text:var(--ink);--color-muted:var(--muted);--color-accent:var(--accent);--color-on-accent:#10272b;--color-focus:#176d72;--color-selected:var(--soft);--color-divider:var(--line)}
-:root:not([data-theme=light]) :is(.game-card,.ranked-card,.stat-card,.stats-card,.team-card,.table-card,.filter-chip,.favorite-chip,.chip,.modal,.dialog-inner,.cfb-poll-row,.cfb-history,.soccer-match,.dash-game,.explore-game){border-color:transparent;box-shadow:none}
-:root:not([data-theme=light]) button[data-ui][data-variant=ghost]{background:var(--color-surface-raised);color:var(--color-text)}
-button.icon-button[data-ui]{padding:0;width:44px;min-width:44px;border-radius:var(--radius-md)}
-button[data-ui].hidden{display:none!important}
-:root[data-theme=light] button[data-ui][data-variant=primary]{background:var(--color-accent);color:var(--color-on-accent)}
-.main-nav a.nav-tab{text-decoration:none;color:var(--muted)}
+/* Sports integration of Gladhander 1.1.0, pinned to 5db84a55e18af271bc179da0786862bb4f317aba.
+   Semantic aliases support the existing sports-specific charts and layouts. */
+:root:not([data-theme=light]){
+ color-scheme:dark;--bg:var(--color-bg);--surface:var(--color-surface);--soft:var(--color-surface-raised);
+ --ink:var(--color-text);--muted:var(--color-muted);--line:var(--color-divider);--accent:var(--color-accent);
+ --good:var(--color-success);--nav:var(--color-bg)
+}
+/* Gladhander 1.1.0 does not publish a light theme. Preserve the existing Sports light palette. */
+:root[data-theme=light]{
+ color-scheme:light;--color-bg:var(--bg);--color-surface:var(--surface);--color-surface-raised:var(--soft);
+ --color-input:var(--soft);--color-text:var(--ink);--color-muted:var(--muted);--color-accent:var(--accent);
+ --color-on-accent:#10272b;--color-focus:#176d72;--color-selected:var(--soft);--color-divider:var(--line)
+}
+body{font:var(--weight-normal) var(--text-body)/var(--line-body) var(--font-family);background:var(--color-bg);color:var(--color-text)}
+h1,h2,h3,h4,strong,b{font-weight:var(--weight-semibold)}
+h1{font-size:var(--text-2xl);letter-spacing:-.025em;line-height:var(--line-tight)}
+h2{font-size:var(--text-xl);letter-spacing:-.02em;line-height:var(--line-tight)}
+h3{font-size:var(--text-lg);margin:0 0 var(--space-3)}
+h4{font-size:var(--text-sm)}
+.small,.rating-caption{font-size:var(--text-sm);color:var(--color-muted)}
+:where(.app,.cfb-app,.soccer-app,.sports-dashboard){padding-top:var(--space-6)}
+.app{padding-left:var(--space-6);padding-right:var(--space-6)}
+.page-heading,.sport-toolbar{margin-bottom:var(--space-4)}
+.games-grid{gap:var(--space-3)}
+/* Cards remain semantic sports cards, not generic media posters. */
+.game-card,.dash-game,.panel,.cfb-playoff-card,.soccer-tie,.soccer-spoiler,.explore-game,.bye-card{
+ background:var(--color-surface);color:var(--color-text);border-radius:var(--radius-lg)
+}
+.game-card,.dash-game{padding:var(--space-4);gap:var(--space-3);transition:background var(--duration-fast) var(--ease-standard)}
+.game-card:hover,.dash-game:hover{background:var(--color-surface-raised)}
+.panel{padding:var(--space-5);margin-bottom:var(--space-4)}
+.dialog-rating,.revealed-scoreboard,.notice,.team-season-summary>div,.efficiency-grid>div{border-radius:var(--radius-md);background:var(--color-surface-raised)}
+.rating-value,.dash-rating{font-weight:var(--weight-semibold);font-variant-numeric:tabular-nums;letter-spacing:-.025em;color:var(--color-accent)}
+.rating-value{font-size:var(--text-2xl)}
+.dash-rating{font-size:var(--text-xl)}
+.watched-chip,.season-tag,.schedule-location{border-radius:var(--radius-sm);background:var(--color-surface-raised);color:var(--color-muted)}
+/* No decorative outlines around dark-mode surfaces. Functional dividers stay intact. */
+:root:not([data-theme=light]) :is(.game-card,.ranked-card,.dash-game,.panel,.settings-panel,.stat-card,.stats-card,.team-card,.table-card,.filter-chip,.favorite-chip,.chip,.modal,.dialog-inner,.cfb-history-panel,.cfb-playoff-card,.soccer-tie,.soccer-spoiler,.soccer-match,.explore-game,.bye-card,.empty,.standings-loading,.stats-table-scroll,.comparison-tooltip,.team-badge,.logo-fallback){border:0;box-shadow:none}
+:root:not([data-theme=light]) :is(.empty,.standings-loading){background:var(--color-surface)}
+:root:not([data-theme=light]) :is(select,input:not([type=checkbox]):not([type=range]):not([type=file]),textarea){
+ border:0;background:var(--color-input);border-radius:var(--radius-md);color:var(--color-text);
+ min-height:var(--control-height);padding:var(--space-2) var(--space-3)
+}
+:root:not([data-theme=light]) .list-toolbar select{background:transparent}
+:root:not([data-theme=light]) :is(button,input,select,a,textarea):focus-visible{outline:var(--focus-width) solid var(--color-focus);outline-offset:var(--focus-offset)}
+/* Gladhander buttons own their states; retain feature-specific sizing and placement. */
+button[data-ui][data-variant=secondary]{background:var(--color-surface-raised);color:var(--color-text);border:0}
+button[data-ui][data-variant=primary]{background:var(--color-accent);color:var(--color-on-accent);border:0}
+button[data-ui][data-variant=ghost]{background:transparent;color:var(--color-muted);border:0}
+button[data-ui][data-variant=tab]{background:transparent;color:var(--color-muted);border:0;box-shadow:none}
+button[data-ui][data-variant=tab]:is(.active,[aria-selected=true],[aria-pressed=true],[aria-current=page]){
+ background:var(--color-selected);color:var(--color-accent);box-shadow:none
+}
+button[data-ui][data-variant=chip]{border:0;box-shadow:none}
+@media(hover:hover){
+ button[data-ui][data-variant=secondary]:not(:disabled):hover{background:var(--color-input)}
+ button[data-ui][data-variant=primary]:not(:disabled):hover{background:var(--color-focus)}
+ button[data-ui]:is([data-variant=ghost],[data-variant=tab]):not(:disabled):hover{background:var(--color-surface-raised);color:var(--color-text)}
+}
+button[data-ui].icon-button{padding:0;width:var(--control-height);height:var(--control-height);min-width:var(--control-height);border-radius:var(--radius-md)}
+button[data-ui].close{background:transparent;color:var(--color-muted);top:var(--space-3);right:var(--space-3)}
+button[data-ui].hidden,[hidden]{display:none!important}
+button[data-ui] .ui-icon{width:var(--icon-size);height:var(--icon-size);flex:none}
+:is(.segmented-control,.player-subtabs,.schedule-primary-tabs,.cfb-playoff-tabs,.season-player-tabs){gap:var(--space-1)}
+:is(.player-subtabs,.schedule-primary-tabs,.cfb-playoff-tabs){padding:var(--space-1);border:0;background:var(--color-surface);border-radius:var(--radius-lg)}
+:is(.segmented-control,.player-subtabs,.schedule-primary-tabs,.cfb-playoff-tabs,.season-player-tabs,.schedule-team-tabs) button[data-ui]{padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);box-shadow:none;min-height:36px;font-size:var(--text-sm)}
+.stats-tabs button[data-ui]{border:0;border-radius:var(--radius-md)}
+/* Shared compact app navigation; existing sport routes, visibility and handlers are unchanged. */
+.main-nav{gap:var(--space-1);background:var(--color-bg);padding:var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));border-top:1px solid var(--color-divider)}
+.main-nav :is(button.nav-tab,a.nav-tab){display:flex;flex:1;flex-direction:column;justify-content:center;align-items:center;gap:var(--space-1);min-width:0;max-width:160px;width:auto;min-height:54px;padding:var(--space-1);font-size:var(--text-xs);font-weight:var(--weight-medium);line-height:var(--line-tight);border:0;border-radius:var(--radius-md);background:transparent;color:var(--color-muted);text-decoration:none}
+.main-nav :is(button.nav-tab,a.nav-tab):is(.active,[aria-current=page]){color:var(--color-accent);background:var(--color-selected)}
+.main-nav .nav-tab span{white-space:nowrap;font-size:inherit}
+.main-nav .nav-tab svg{width:var(--icon-size);height:var(--icon-size);flex:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+dialog{background:var(--color-surface);color:var(--color-text);border-radius:var(--radius-xl);padding:0;box-shadow:var(--shadow-dialog)}
+:root:not([data-theme=light]) dialog{border:0}
+dialog::backdrop{background:var(--color-scrim)}
+.dialog-inner{padding:var(--space-6)}
+.dialog-inner h2{padding-right:calc(var(--control-height) + var(--space-2));margin-bottom:var(--space-4)}
+.sports-team-links{display:flex;gap:var(--space-3);flex-wrap:wrap;margin:var(--space-1) 0 var(--space-3)}
+.sports-team-links a{color:var(--color-muted);font-size:var(--text-xs);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:650px){
+ .app{padding:var(--space-4) var(--space-3) 108px}
+ .games-grid{gap:var(--space-2)}
+ .game-card,.dash-game,.panel{padding:var(--space-3)}
+ .dialog-inner{padding:var(--space-5) var(--space-3)}
+ .main-nav{gap:2px;padding-left:var(--space-1);padding-right:var(--space-1)}
+ .main-nav :is(button.nav-tab,a.nav-tab){font-size:11px;padding:var(--space-1) 2px}
+}
+@media(forced-colors:active){button[data-ui],select,input,dialog,.game-card,.dash-game{border:1px solid ButtonText}}

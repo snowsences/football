@@ -74,3 +74,6 @@ Explore supports observed postseason advancement links, published qualification 
 
 ## Regression checks
 Run `npm ci && npm test`. For an offline-fixture browser smoke run, install Playwright with `npm install --no-save --package-lock=false playwright@1.51.1`, then `npx playwright install chromium` and `node tests/browser-smoke.mjs`. Tests cover nav, score reveal, data validation, qualification, reference samples and backup/restore. The ESPN feeds are unofficial, and real-feed coverage still requires live verification.
+
+## Gladhander live integration
+Sports uses the exact vendored Gladhander 1.1.0 files from snowsences/Gladhander at 5db84a55e18af271bc179da0786862bb4f317aba. All six pages load the canonical tokens, components and icon factory. Sports-specific layout and statistical visualization rules remain local. Existing light-mode colors are retained as a local compatibility theme because Gladhander 1.1.0 defines dark themes only. Changes to shared tokens or components should be made in Gladhander after review, then pinned and vendored here; do not edit the vendored copies in Sports.
