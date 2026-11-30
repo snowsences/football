@@ -7,3 +7,5 @@
 :is(.button,.icon-button,.game-card,select,input){border-radius:var(--radius-md)}
 :root:not([data-theme=light]) :is(button,input,select,a):focus-visible{outline:var(--focus-width) solid var(--color-focus);outline-offset:var(--focus-offset)}
 .sport-switch a{padding:8px 10px}@media(max-width:650px){.sport-switch a{padding:8px 7px}.sport-switch{max-width:100%}}
+
+.sports-team-links{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 12px}.sports-team-links a{color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}

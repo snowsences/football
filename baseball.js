@@ -1,4 +1,4 @@
-import {watched as sharedWatched,revealed as sharedRevealed,setViewing} from './sports-viewing.js?v=1';
+import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=2';
 import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=2';
 import {championshipFinished} from './reveal-policy.js?v=23';
 import {CLUBS,DEFAULT_FAVORITES,esc,gameDay,shiftDay,validDay,team,readGame,revealAllowed,advanceCutoff,rateBaseball,rateBaseballDetails,MLB_RATING_VERSION,eachLimit} from './baseball-data.js?v=24';
@@ -203,7 +203,7 @@ function boxHTML(g,summary){
 }
 function renderDialog(){
  const g=latestDetails(selected),started=g.state==='live'||g.state==='final',shown=revealed(g);
- $('mlbDialogTitle').textContent=g.teams.map(t=>t.name).join(' at ');
+ $('mlbDialogTitle').textContent=g.teams.map(t=>t.name).join(' at ');teamLinks($('mlbDialogTitle'),'baseball/mlb',g.teams);
  $('mlbDialogActions').innerHTML=started?`${shown?'':'<button class="button primary" id="mlbReveal">Reveal score &amp; stats</button>'}${g.state==='final'?`<label class="baseball-check"><input id="mlbWatched" type="checkbox" ${sharedWatched('baseball/mlb',g.id,prefs.watched[g.id])?'checked':''}> Watched</label>`:''}`:'';
  $('mlbBox').innerHTML=shown?boxHTML(g,details.get(g.id)?.summary):'';if(g.state!=='upcoming')clearPreview($('mlbPreview'));
  $('mlbDialogRating').textContent=rating(g)!=null?rating(g).toFixed(1)+' /10'+(g.state==='live'?' · Live':'')+(ratingParts[g.id]?' · Drama '+ratingParts[g.id].drama.toFixed(1)+' · Action '+ratingParts[g.id].action.toFixed(1):''):'';
