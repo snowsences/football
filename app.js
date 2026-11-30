@@ -1,7 +1,8 @@
+import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=1';
 import {revealWeek,coveredByRevealWeek,revealChoices,completedSeason,championshipFinished} from './reveal-policy.js?v=23';
 import {initSchedule,normalizeFavorites} from './schedule.js?v=19';
 import {initSeasonStats} from './season-stats.js?v=25';
-import {rateGame,RATING_VERSION} from './rating.js?v=25';
+import {rateGame,RATING_VERSION} from './rating.js?v=26';
 import {analysisHTML,percentile} from './game-analysis.js?v=25';
 import {showPreview,clearPreview} from './matchup-preview.js?v=25';
 import {recordHTML,extractStats,scoreHTML,overviewHTML,teamStatsHTML,playerSectionHTML} from './stats.js?v=7';
@@ -144,7 +145,7 @@ function safeEvent(e,meta={}){
  cacheCardStats(e.id,extractStats({header:{competitions:[c]}}));
  const game={id:e.id,date:e.date,teams,state:c.status?.type?.state||e.status?.type?.state||'pre',season:Number(e.season?.year||meta.season||$('season').value),seasonType:Number(e.seasonType?.type||e.seasonType?.id||e.season?.type||meta.type||2),week:Number(e.week?.number||meta.week||1)};gameRegistry.set(game.id,game);return game;
 }
-async function fetchJSON(path,signal){const athlete=path.match(/^athletes\/(\d+)\?season=(\d{4})$/);const url=path.startsWith('standings?')?'https://site.api.espn.com/apis/v2/sports/football/nfl/'+path:athlete?`https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/seasons/${athlete[2]}/athletes/${athlete[1]}?lang=en&region=us`:API+path;const r=await fetch(url,{signal,cache:'no-store',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('Feed unavailable');return r.json()}
+async function fetchJSON(path,signal){const athlete=path.match(/^athletes\/(\d+)\?season=(\d{4})$/);const url=path.startsWith('standings?')?'https://site.api.espn.com/apis/v2/sports/football/nfl/'+path:athlete?`https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/seasons/${athlete[2]}/athletes/${athlete[1]}?lang=en&region=us`:API+path;return sharedFetch(url,signal)}
 function ratingFor(g){const r=cache.ratings[g.id]?.rating;if(!r)return null;return user.preferences.significance&&Number.isFinite(r.significance)?{...r,overall:Math.round((r.overall*.9+r.significance*.1)*10)/10}:r;}
 function breakdown(r){return `<div class="breakdown">${['drama','action'].map(k=>`<div><div class="breakdown-label"><span>${k==='drama'?'Drama':'Action'}</span><span>${r[k].toFixed(1)}</span></div><div class="meter"><span style="width:${r[k]*10}%"></span></div></div>`).join('')}</div>`}
 function ratingHTML(g){const r=ratingFor(g),result=cardScoreHTML(g);

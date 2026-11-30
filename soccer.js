@@ -1,8 +1,9 @@
-import {worldCupVisible} from './sports-nav.js?v=2';
+import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=1';
+import {worldCupVisible} from './sports-nav.js?v=3';
 import {rate,VERSION,number,minute,events,goalEvents,teamsStats} from './soccer-rating.js?v=3';
 const $=id=>document.getElementById(id),SITE='https://site.api.espn.com/apis/site/v2/sports/soccer/',STAND='https://site.api.espn.com/apis/v2/sports/soccer/';
 const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch{return f}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch{return f}},write=sharedWrite;
 const requested=new URLSearchParams(location.search).get('section');
 const section=['fifa','epl','world'].includes(requested)&&!(requested==='world'&&!worldCupVisible())?requested:'fifa';
 if(requested==='world'&&section!=='world'){const url=new URL(location.href);url.searchParams.set('section','fifa');history.replaceState(null,'',url.href)}
@@ -14,7 +15,7 @@ const comps={
 };
 const pref=read('soccer-user-v1',{watched:{},revealed:{},breakdown:false,league:{},tableReveal:{},bracketReveal:{},statsReveal:{}});for(const k of ['watched','revealed','league','tableReveal','bracketReveal','statsReveal'])pref[k]=pref[k]||{};
 let cache=read('soccer-cache-v1',{ranges:{},ratings:{},tables:{}});for(const k of ['ranges','ratings','tables'])cache[k]=cache[k]||{};
-const save=()=>write('soccer-user-v1',pref),saveCache=()=>{const entries=Object.entries(cache.ranges).sort((a,b)=>b[1].time-a[1].time);cache.ranges=Object.fromEntries(entries.slice(0,100));write('soccer-cache-v1',cache)};
+const save=()=>write('soccer-user-v1',pref),saveCache=()=>{const entries=Object.entries(cache.ranges).sort((a,b)=>b[1].time-a[1].time);cache.ranges=Object.fromEntries(entries.slice(0,60));cache.ratings=Object.fromEntries(Object.entries(cache.ratings).slice(-4000));cache.tables=Object.fromEntries(Object.entries(cache.tables).sort((a,b)=>b[1].time-a[1].time).slice(0,24));write('soccer-cache-v1',cache)};
 let gamesLoading=false,bestLoading=false,gamesFailures=0,bestFailures=0,autoWorldDate=false,tab='games',games=[],best=[],current=null,generation=0,controller,detailRun=0,detailController;
 const registry=new Map(),summaryMem=new Map();
 const comp=()=>comps[section].find(c=>c[0]===$('league').value)||comps[section][0],league=()=>comp()[0],season=()=>Number($('season').value),scope=()=>league()+':'+season(),key=g=>g.league+':'+g.id;
@@ -28,7 +29,7 @@ function seasonDefault(){const kind=comp()[2];return kind==='club'?(new Date().g
 function seasonLabel(y){return comp()[2]==='club'?y+'–'+String(y+1).slice(-2):String(y)}
 function populateSeasons(){autoWorldDate=comp()[2]==='world';const y=seasonDefault(),kind=comp()[2];$('season').innerHTML=Array.from({length:kind==='world'||kind==='qualifier'?5:12},(_,i)=>{const n=y-i*(kind==='world'||kind==='qualifier'?4:1);return '<option value="'+n+'">'+esc(seasonLabel(n))+'</option>'}).join('');$('season').value=y;setDates()}
 function setDates(){const [start,end]=seasonBounds(),now=today(),d=now<start?start:now>end?end:now;for(const id of ['day','bestDay']){$(id).min=start;$(id).max=end;$(id).value=d}}
-async function get(url,signal){const timeout=AbortSignal.timeout(22000),res=await fetch(url,{signal:signal?AbortSignal.any([signal,timeout]):timeout});if(!res.ok)throw Error('HTTP '+res.status);return res.json()}
+async function get(url,signal){return sharedFetch(url,signal)}
 const stageNames=new Map();
 function roundOf(e,l){const c=e.competitions?.[0],s=[stageNames.get(l+':'+String(e.season?.year)+':'+String(e.season?.type?.id??e.season?.type)),e.season?.slug,e.season?.type?.name,e.season?.type?.abbreviation,e.season?.type?.slug,e.season?.name,e.week?.text,e.stage?.name,c?.stage?.name,c?.series?.type?.name,...(c?.notes||[]).map(n=>n.headline||n.text||'')].filter(v=>typeof v==='string').join(' ');
  if(/third.place|3rd.place|bronze/i.test(s))return 'Third-place match';if(/semi[\s-]?final/i.test(s))return 'Semifinals';if(/quarter[\s-]?final/i.test(s))return 'Quarterfinals';if(/round of 32|round-of-32|last 32/i.test(s))return 'Round of 32';if(/round of 16|round-of-16|last 16/i.test(s))return 'Round of 16';if(/knockout.*play[\s-]?off|play[\s-]?off.*knockout/i.test(s))return 'Knockout playoffs';if(/(?:^|[\s-])final(?:$|[\s-])/i.test(s)&&!/qualif/i.test(s))return 'Final';if(/play[\s-]?off/i.test(s))return 'Playoffs';if(/group|league phase/i.test(s))return 'Group / league phase';return '';
@@ -109,7 +110,7 @@ function updateDialog(){if(!current)return;const show=isRevealed(current);$('rev
 function openMatch(g){current=g;detailRun++;detailController?.abort();$('matchDate').textContent=fmt(g.date)+(g.venue?' · '+g.venue:'');$('matchTitle').textContent=g.teams.map(t=>t.name).join(' vs ');$('watched').checked=!!pref.watched[key(g)];$('matchDetails').innerHTML='';updateDialog();$('matchDialog').showModal();if(isRevealed(g))showDetail()}
 async function showDetail(){if(!current)return;const g=current,n=++detailRun;detailController?.abort();detailController=new AbortController();pref.revealed[key(g)]=true;save();updateDialog();renderGames();renderBest();$('matchDetails').textContent='Loading match statistics…';try{const s=await getSummary(g,detailController.signal);if(n!==detailRun||!current||!isRevealed(g))return;$('matchDetails').innerHTML=detailHTML(s,g)}catch{if(n===detailRun)$('matchDetails').innerHTML='<p>Statistics unavailable.</p><button class="button ghost" id="retryDetail">Retry</button>'}}
 function hideScore(){if(!current)return;delete pref.revealed[key(current)];save();detailRun++;detailController?.abort();$('matchDetails').innerHTML='';updateDialog();renderGames();renderBest()}
-function switchTab(t,force=false){if(t==='bracket'&&!comp()[3])t='games';tab=t;controller?.abort();generation++;for(const v of ['games','best','table','bracket','stats','settings']){$(v+'View').classList.toggle('hidden',v!==t);document.querySelector('[data-tab="'+v+'"]').classList.toggle('active',v===t)}$('pause').classList.add('hidden');$('progress').classList.add('hidden');if(t==='games')loadGames(force);else if(t==='best'){bestLoading=false;renderBest();if(!best.length)loadBest(force)}else if(t==='table')loadTable(force);else if(t==='bracket')loadBracket(force);else if(t==='stats')loadStats(force)}
+function switchTab(t,force=false){if(t==='bracket'&&!comp()[3])t='games';tab=t;controller?.abort();generation++;for(const v of ['games','best','table','bracket','stats','settings']){$(v+'View').classList.toggle('hidden',v!==t);document.querySelector('[data-tab="'+v+'"]').classList.toggle('active',v===t)}$('pause').classList.add('hidden');$('progress').classList.add('hidden');if(t==='games')loadGames(force);else if(t==='best'){bestLoading=false;renderBest();loadBest(force)}else if(t==='table')loadTable(force);else if(t==='bracket')loadBracket(force);else if(t==='stats')loadStats(force)}
 function onCompetitionChange(){pref.league[section]=league();save();populateSeasons();document.querySelector('[data-tab="bracket"]').hidden=!comp()[3];games=[];best=[];switchTab(tab==='best'?'best':tab)}
 $('league').innerHTML=comps[section].map(c=>'<option value="'+c[0]+'">'+esc(c[1])+'</option>').join('');if(comps[section].some(c=>c[0]===pref.league[section]))$('league').value=pref.league[section];else if(section==='world'&&YEAR!==worldYear)$('league').value='fifa.worldq.uefa';
 if(section==='epl')$('leagueLabel').classList.add('hidden');

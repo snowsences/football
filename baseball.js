@@ -1,3 +1,4 @@
+import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=1';
 import {championshipFinished} from './reveal-policy.js?v=23';
 import {CLUBS,DEFAULT_FAVORITES,esc,gameDay,shiftDay,validDay,team,readGame,revealAllowed,advanceCutoff,rateBaseball,eachLimit} from './baseball-data.js?v=23';
 
@@ -23,10 +24,7 @@ const dateFormat=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',
 const timeFormat=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
 const numeric=(a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id);
 async function fetchJSON(url,signal){
- const deadline=AbortSignal.timeout(15000);
- const r=await fetch(url,{signal:signal?AbortSignal.any([signal,deadline]):deadline,cache:'no-store'});
- if(!r.ok)throw Error('Feed unavailable');
- return r.json();
+ return sharedFetch(url,signal);
 }
 function observeSeason(feed){
  const year=nowYear();

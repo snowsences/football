@@ -1,6 +1,6 @@
 import {elapsed as gameElapsed} from './game-analysis.js?v=25';
 // Only these aggregated fields leave the rating engine. No scores, events, or probabilities.
-export const RATING_VERSION = 2;
+export const RATING_VERSION = 3;
 const clamp = (v, lo=0, hi=1) => Math.max(lo, Math.min(hi, v));
 const tenth = v => Math.round(clamp(v, 1, 10)*10)/10;
 
@@ -75,8 +75,8 @@ export function rateGame(summary) {
   const notes=(summary.header?.competitions?.[0]?.notes||[]).map(n=>n.headline||'').join(' ');
   const ids=(summary.header?.competitions?.[0]?.competitors||[]).map(t=>String(t.team?.id??t.id));
   const divisions=[['2','15','17','20'],['33','4','5','23'],['34','11','30','10'],['7','12','13','24'],['6','19','21','28'],['3','8','9','16'],['1','29','18','27'],['22','14','25','26']];
-  const divisional=ids.length===2&&divisions.some(d=>ids.every(id=>d.includes(id)));
+  const divisional=!summary.collegeFootball&&ids.length===2&&divisions.some(d=>ids.every(id=>d.includes(id)));
   const week=Number(summary.header?.week?.number)||0;
-  const significance=stage?(/super bowl/i.test(notes)?10:/conference/i.test(notes)?9:8):seasonType===2&&divisional?(week>=14?8:7):null;
+  const significance=summary.collegeFootball?(/national championship/i.test(notes)?10:/college football playoff|\bCFP\b/i.test(notes)?9:null):stage?(/super bowl/i.test(notes)?10:/conference/i.test(notes)?9:8):seasonType===2&&divisional?(week>=14?8:7):null;
   return {overall:tenth(.75*drama+.25*action),drama,action,significance,provisional:!complete,confidence:enoughProb?'full':'basic',version:RATING_VERSION};
 }
