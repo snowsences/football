@@ -116,7 +116,7 @@ async function loadGames(force=false){
  }else missing=old.missing||0;
  const queue=games.filter(g=>force||ratings[g.id]?.version!==RATING_VERSION||ratings[g.id]?.provisional);let attempted=games.length-queue.length;
  progress('Analyzing '+attempted+' of '+games.length+' matchups',attempted,games.length);
- await pool(queue,3,async g=>{try{const s=await summary(g.id,signal),r=rateGame(s);if(active()&&r&&!r.provisional){ratings[g.id]=r;write('cfb-ratings-v1',ratings)}}catch{}finally{if(active()){progress('Analyzing '+(++attempted)+' of '+games.length+' matchups',attempted,games.length);renderGames()}}},signal);
+ await pool(queue,3,async g=>{try{const s=await summary(g.id,signal),r=rateGame(s);if(active()&&r&&!r.provisional){ratings[g.id]=r;recordRating('football/college-football',g.id,'football'+RATING_VERSION,r,g.date);write('cfb-ratings-v1',ratings)}}catch{}finally{if(active()){progress('Analyzing '+(++attempted)+' of '+games.length+' matchups',attempted,games.length);renderGames()}}},signal);
  if(active()){const count=games.filter(g=>ratings[g.id]?.version===RATING_VERSION&&!ratings[g.id].provisional).length;$('gamesStatus').textContent=count+' of '+games.length+' ranked matchups rated'+(missing?' · Some historical feeds unavailable; list may be incomplete. Refresh to retry.':'')+(count<games.length?' · Games missing play-by-play are unrated.':'')}
  }catch(e){if(active())$('gamesStatus').textContent='Unable to finish analysis. Refresh to retry.'}
  finally{if(run===gameRun){gameController=null;$('progress').classList.add('hidden');$('pause').classList.add('hidden');renderGames()}}

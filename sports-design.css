@@ -9,3 +9,12 @@
 .sport-switch a{padding:8px 10px}@media(max-width:650px){.sport-switch a{padding:8px 7px}.sport-switch{max-width:100%}}
 
 .sports-team-links{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 12px}.sports-team-links a{color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+
+/* Specialist layouts remain app-owned, native controls use Gladhander. */
+:root[data-theme=light]{--color-bg:var(--bg);--color-surface:var(--surface);--color-surface-raised:var(--soft);--color-input:var(--soft);--color-text:var(--ink);--color-muted:var(--muted);--color-accent:var(--accent);--color-on-accent:#10272b;--color-focus:#176d72;--color-selected:var(--soft);--color-divider:var(--line)}
+:root:not([data-theme=light]) :is(.game-card,.ranked-card,.stat-card,.stats-card,.team-card,.table-card,.filter-chip,.favorite-chip,.chip,.modal,.dialog-inner,.cfb-poll-row,.cfb-history,.soccer-match,.dash-game,.explore-game){border-color:transparent;box-shadow:none}
+:root:not([data-theme=light]) button[data-ui][data-variant=ghost]{background:var(--color-surface-raised);color:var(--color-text)}
+button.icon-button[data-ui]{padding:0;width:44px;min-width:44px;border-radius:var(--radius-md)}
+button[data-ui].hidden{display:none!important}
+:root[data-theme=light] button[data-ui][data-variant=primary]{background:var(--color-accent);color:var(--color-on-accent)}
+.main-nav a.nav-tab{text-decoration:none;color:var(--muted)}
