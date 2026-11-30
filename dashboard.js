@@ -1,6 +1,6 @@
 import {samplePercentile} from './sports-standings.js?v=1';
 import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=3';
-import {fetchJSON,read,write,healthStatus,clearFeedCache} from './sports-core.js?v=2';
+import {fetchJSON,read,write,healthStatus,clearFeedCache} from './sports-core.js?v=3';
 import {makeBackup,parseBackup,restore,recover} from './sports-backup.js?v=2';
 import {rateGame,RATING_VERSION} from './rating.js?v=27';
 import {rateBaseballDetails,MLB_RATING_VERSION} from './baseball-data.js?v=24';

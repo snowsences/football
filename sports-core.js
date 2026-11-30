@@ -10,7 +10,7 @@ export async function clearFeedCache(){memory.clear();const d=await db();if(d)aw
 function feed(url){return new URL(url).pathname.split('/').filter(Boolean).slice(-2,-1)[0]||'ESPN'}
 function health(url,error){const h=read(healthKey),k=feed(url),old=h[k]||{};h[k]={...old,checked:Date.now(),...(error?{error:String(error.message||error).slice(0,180)}:{lastSuccess:Date.now(),error:null})};try{localStorage.setItem(healthKey,JSON.stringify(h))}catch{}}
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
-function validated(url){const u=new URL(url);if(u.protocol!=='https:'||!['site.api.espn.com','sports.core.api.espn.com'].includes(u.hostname))throw Error('Unsupported data source');return u}
+function validated(url){const u=new URL(url);if(u.protocol!=='https:'||!['site.api.espn.com','sports.core.api.espn.com','site.web.api.espn.com'].includes(u.hostname))throw Error('Unsupported data source');return u}
 function wait(p,signal){if(!signal)return p;if(signal.aborted)return Promise.reject(new DOMException('Aborted','AbortError'));return new Promise((resolve,reject)=>{const abort=()=>reject(new DOMException('Aborted','AbortError'));signal.addEventListener('abort',abort,{once:true});p.then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort))})}
 let active=0;const queue=[];
 async function slot(fn){if(active>=4)await new Promise(r=>queue.push(r));else active++;try{return await fn()}finally{const next=queue.shift();if(next)next();else active--}}

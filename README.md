@@ -69,3 +69,5 @@ The installed app is named Sports. The existing repository URL, manifest ID, sto
 The All Sports tab provides cross-sport match discovery, a spoiler-safe watchlist, unified backup and restoration, and API diagnostics. Ratings remain sport-specific and have not been statistically calibrated across sports. Gladhander 1.1.0 is vendored at commit 5db84a55e18af271bc179da0786862bb4f317aba; Sports-specific layouts retain their existing DOM.
 
 The All Sports > Explore tab includes team directories, selected-season schedules and rosters, explicitly revealed results and player game logs, published standings, and postseason round views. Feed coverage varies by competition; no inferred clinching scenarios or unverified advancement links are generated.
+
+Explore supports observed postseason advancement links, published qualification indicators, conservative Premier League finish bounds, and career/season player comparisons when ESPN publishes the relevant data. Career statistics require explicit reveal.
