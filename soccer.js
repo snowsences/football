@@ -1,4 +1,4 @@
-import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=2';
+import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=3';
 import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=2';
 import {worldCupVisible} from './sports-nav.js?v=3';
 import {rate,VERSION,number,minute,events,goalEvents,teamsStats} from './soccer-rating.js?v=4';

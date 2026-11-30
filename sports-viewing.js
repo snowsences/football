@@ -1,10 +1,11 @@
 import {read,write} from './sports-core.js?v=2';
 const KEY='sports-viewing-v1';
 export const viewingKey=(league,id)=>league+':'+id;
-export function viewing(league,id){return read(KEY)[viewingKey(league,id)]||{}}
+let rawCache=null,parsedCache={};function ledger(){try{const raw=localStorage.getItem(KEY);if(raw!==rawCache){rawCache=raw;parsedCache=JSON.parse(raw||'{}')||{}}return parsedCache}catch{return {}}}
+export function viewing(league,id){return ledger()[viewingKey(league,id)]||{}}
 export function setViewing(league,id,patch){const all=read(KEY),k=viewingKey(league,id);all[k]={...all[k],...patch,updated:Date.now()};return write(KEY,all)}
 export function watched(league,id,legacy){const v=viewing(league,id).watched;return typeof v==='boolean'?v:!!legacy}
 export function revealed(league,id,legacy){const v=viewing(league,id).revealed;return typeof v==='boolean'?v:!!legacy}
 
-export function hideRevealed(prefix=''){const all=read(KEY);for(const [k,v] of Object.entries(all))if(k.startsWith(prefix))all[k]={...v,revealed:false,updated:Date.now()};return write(KEY,all)}
+export function hideRevealed(prefix=''){const all=read(KEY),now=Date.now();const add=(l,id)=>{const k=viewingKey(l,id);if(k.startsWith(prefix))all[k]={...all[k],revealed:false,updated:now}};for(const [k,v] of Object.entries(all))if(k.startsWith(prefix))all[k]={...v,revealed:false,updated:now};for(const [l,k] of [['football/nfl','football-user-v1'],['baseball/mlb','football-mlb-user-v1']]){const v=read(k);for(const id of [...Object.keys(v.revealed||{}),...Object.keys(v.watched||{})])add(l,id)}for(const id of [...Object.keys(read('cfb-revealed-v1')),...Object.keys(read('cfb-watched-v1'))])add('football/college-football',id);const soccer=read('soccer-user-v1');for(const k of [...Object.keys(soccer.revealed||{}),...Object.keys(soccer.watched||{})]){const [l,id]=k.split(':');if(l&&id)add('soccer/'+l,id)}const d=read('sports-dashboard-user-v1');for(const k of Object.keys(d.revealed||{})){const i=k.lastIndexOf(':');if(i>0)add(k.slice(0,i),k.slice(i+1))}return write(KEY,all)}
 export function teamLinks(element,league,teams){if(!element)return;let links=element.parentElement.querySelector('.sports-team-links');if(!links){links=document.createElement('div');links.className='sports-team-links';element.after(links)}links.replaceChildren();for(const t of teams||[]){if(!/^\d+$/.test(String(t.id)))continue;const a=document.createElement('a');a.href='explore.html?league='+encodeURIComponent(league)+'&team='+encodeURIComponent(t.id);a.textContent=t.name||'Team';links.append(a)}}

@@ -1,4 +1,4 @@
-import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=2';
+import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=3';
 import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=2';
 import {championshipFinished} from './reveal-policy.js?v=23';
 import {CLUBS,DEFAULT_FAVORITES,esc,gameDay,shiftDay,validDay,team,readGame,revealAllowed,advanceCutoff,rateBaseball,rateBaseballDetails,MLB_RATING_VERSION,eachLimit} from './baseball-data.js?v=24';
