@@ -1,3 +1,4 @@
+import {recordRating,flushRatings} from './sports-calibration.js?v=1';
 import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=3';
 import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=2';
 import {rateGame,RATING_VERSION} from './rating.js?v=27';

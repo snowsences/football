@@ -1,6 +1,6 @@
 import {read,write} from './sports-core.js?v=2';
 export const USER_KEYS=['football-user-v1','football-mlb-user-v1','cfb-watched-v1','cfb-revealed-v1','soccer-user-v1','sports-dashboard-user-v1','sports-viewing-v1'];
-const ratingKeys=['football-mlb-ratings-v1','football-mlb-ratings-v2','football-mlb-rating-parts-v2','cfb-ratings-v1','sports-dashboard-cache-v1'];
+const ratingKeys=['football-mlb-ratings-v1','football-mlb-ratings-v2','football-mlb-rating-parts-v2','sports-calibration-v1','cfb-ratings-v1','sports-dashboard-cache-v1'];
 const validKey=k=>USER_KEYS.includes(k)||ratingKeys.includes(k)||/^cfb-playoff-revealed-\d{4}$/.test(k)||k==='soccer-cache-v1'||k==='football-feed-v1';
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 function clean(v,depth=0){if(depth>20)throw Error('Backup is too deeply nested');if(v===null||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v))return v;if(typeof v==='string'){if(v.length>12000)throw Error('Invalid text value');return v}if(Array.isArray(v))return v.map(x=>clean(x,depth+1));if(!record(v))throw Error('Invalid backup value');const o={};for(const [k,x] of Object.entries(v)){if(['__proto__','constructor','prototype'].includes(k))throw Error('Unsafe backup key');o[k]=clean(x,depth+1)}return o}

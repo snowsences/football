@@ -1,3 +1,4 @@
+import {recordRating,flushRatings} from './sports-calibration.js?v=1';
 import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=3';
 import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=2';
 import {championshipFinished} from './reveal-policy.js?v=23';
@@ -83,7 +84,7 @@ async function rateList(games,signal,onProgress){
    if(observed?.id===g.id){
     // Keep stage/season from the schedule when a summary omits them.
     Object.assign(g,observed,{stage:g.stage||observed.stage,season:g.season});
-    const parts=rateBaseballDetails(summary),r=parts?.overall??null;if(parts&&g.state==='final'){ratingParts[g.id]=parts;writeStorage('football-mlb-rating-parts-v2',ratingParts);}
+    const parts=rateBaseballDetails(summary),r=parts?.overall??null;if(parts&&g.state==='final'){recordRating('baseball/mlb',g.id,'mlb'+MLB_RATING_VERSION,parts,g.date);ratingParts[g.id]=parts;writeStorage('football-mlb-rating-parts-v2',ratingParts);}
     if(g.state==='final'&&r!==null)ratings.set(g.id,r);
     else if(g.state==='live'){if(r===null)liveRatings.delete(g.id);else liveRatings.set(g.id,r);}
    }
@@ -227,7 +228,7 @@ async function showDetails({force=false}={}){
   if(g?.id!==id)throw Error('Game details unavailable');
   details.delete(id);details.set(id,{game:g,summary});
   if(details.size>12)details.delete(details.keys().next().value);
-  const parts=rateBaseballDetails(summary),r=parts?.overall??null;if(parts&&g.state==='final'){ratingParts[g.id]=parts;writeStorage('football-mlb-rating-parts-v2',ratingParts);}
+  const parts=rateBaseballDetails(summary),r=parts?.overall??null;if(parts&&g.state==='final'){recordRating('baseball/mlb',g.id,'mlb'+MLB_RATING_VERSION,parts,g.date);ratingParts[g.id]=parts;writeStorage('football-mlb-rating-parts-v2',ratingParts);}
   if(r!==null&&g.state==='final'){ratings.set(id,r);writeStorage(ratingKey,Object.fromEntries([...ratings].slice(-4000)));}
   else if(r!==null&&g.state==='live')liveRatings.set(id,r);
   renderList(tab);renderDialog();

@@ -1,3 +1,4 @@
+import {recordRating,flushRatings} from './sports-calibration.js?v=1';
 import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=3';
 import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=2';
 import {revealWeek,coveredByRevealWeek,revealChoices,completedSeason,championshipFinished} from './reveal-policy.js?v=23';
@@ -58,7 +59,7 @@ async function loadBest({forceSchedule=false}={}){
   const total=finished.length;let attempted=total-queue.length,failures=0,sinceSave=0;
   $('bestProgress').max=Math.max(1,total);$('bestProgress').value=attempted;
   const progress=()=>{$('bestStatus').textContent=`Analyzing ${year} season · ${attempted} of ${total} completed games`;$('bestProgress').value=attempted;};progress();
-  async function ratingWorker(){while(queue.length){if(signal.aborted)throw new Error('Paused');const g=queue.shift();try{const summary=await fetchJSON(`summary?event=${g.id}`,AbortSignal.any([signal,AbortSignal.timeout(15000)]));if(signal.aborted||generation!==bestGeneration)return;const rating=rateGame(summary);if(isRevealed(g.id))cacheStats(g.id,summary);cache.ratings[g.id]={rating,time:Date.now()};if(!rating)failures++;}catch(e){if(signal.aborted)throw e;failures++;}finally{if(generation===bestGeneration){attempted++;progress();renderBest();if(++sinceSave>=10){saveCache();sinceSave=0;}}}}}
+  async function ratingWorker(){while(queue.length){if(signal.aborted)throw new Error('Paused');const g=queue.shift();try{const summary=await fetchJSON(`summary?event=${g.id}`,AbortSignal.any([signal,AbortSignal.timeout(15000)]));if(signal.aborted||generation!==bestGeneration)return;const rating=rateGame(summary);if(isRevealed(g.id))cacheStats(g.id,summary);cache.ratings[g.id]={rating,time:Date.now()};if(rating&&!rating.provisional)recordRating('football/nfl',g.id,'football'+RATING_VERSION,rating,g.date);if(!rating)failures++;}catch(e){if(signal.aborted)throw e;failures++;}finally{if(generation===bestGeneration){attempted++;progress();renderBest();if(++sinceSave>=10){saveCache();sinceSave=0;}}}}}
   await Promise.all([ratingWorker(),ratingWorker(),ratingWorker()]);if(signal.aborted||generation!==bestGeneration)return;
   saveCache();const rated=finished.filter(g=>ratingFor(g)&&!ratingFor(g).provisional).length;
   $('bestStatus').textContent=`${year} season · ${rated} of ${total} completed games rated`;$('bestProgress').classList.add('hidden');$('bestPause').classList.add('hidden');
