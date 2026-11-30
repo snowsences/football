@@ -33,14 +33,28 @@ async function weekPolls(year,week,signal,force=false){const key=year+'-'+week,o
 }
 async function historicalPoll(year,week,signal,force=false){const p=await weekPolls(year,week,signal,force);return p.cfp||p.ap}
 function buildHistory(year,week){history=[];for(let i=1;i<=week;i++){const p=trendCache[year+'-'+i],s=p?.cfp||p?.ap;if(s)history.push(s)}if(poll&&Number(poll.year||currentYear())===year){const i=history.findIndex(s=>s.week===poll.week);if(i>=0)history[i]=poll;else history.push(poll)}history.sort((a,b)=>(a.week||99)-(b.week||99))}
-function graph(id,big=false){const pts=history.map(p=>({week:p.week,rank:p.rows.find(r=>r.id===id)?.rank??26,type:p.type})),w=big?600:86,h=big?180:24,l=big?30:2,r=w-(big?14:2),t=big?12:2,b=h-(big?28:2);
- const x=i=>l+(r-l)*(pts.length===1?.5:i/Math.max(1,pts.length-1)),y=v=>t+(b-t)*(v-1)/25;let d='';for(let i=0;i<pts.length;i++){const gap=i&&pts[i].week&&pts[i-1].week&&pts[i].week-pts[i-1].week>1;d+=(i&&!gap?' L':' M')+x(i).toFixed(1)+' '+y(pts[i].rank).toFixed(1)}
- const path='<path d="'+d+'" stroke="var(--good)" stroke-width="'+(big?2.5:1.8)+'" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>';
- if(!big)return '<svg class="cfb-spark" viewBox="0 0 '+w+' '+h+'" aria-hidden="true">'+(pts.length===1?'<circle cx="'+x(0)+'" cy="'+y(pts[0].rank)+'" r="2" fill="var(--good)"/>':path)+'</svg>';
+function graph(id,big=false){
+ const pts=history.map(p=>({week:p.week,rank:p.rows.find(r=>r.id===id)?.rank??26,type:p.type})),w=big?600:86,h=big?180:24,l=big?30:2,r=w-(big?14:2),t=big?12:2,b=h-(big?28:2);
+ const x=i=>l+(r-l)*(pts.length===1?.5:i/Math.max(1,pts.length-1)),y=v=>t+(b-t)*(v-1)/25;
+ const color=rank=>rank===1?'var(--cfb-rank-first)':rank>25?'var(--cfb-rank-unranked)':'var(--good)';
+ const xy=p=>p.map(v=>v.toFixed(2)).join(' '),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+ const paths=[];let d='',stroke='';
+ function add(segment,c){if(c!==stroke||!d){flush();stroke=c;d='M'+xy(segment[0])}d+=' C'+segment.slice(1).map(xy).join(' ')}
+ function flush(){if(d)paths.push('<path d="'+d+'" stroke="'+stroke+'" stroke-width="'+(big?2.5:1.8)+'" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>');d=''}
+ const point=i=>[x(i),y(pts[i].rank)];
+ const gap=i=>i>0&&pts[i].week&&pts[i-1].week&&pts[i].week-pts[i-1].week>1;
+ for(let i=0;i<pts.length;i++){
+  if(i===0||gap(i)){flush();if(i===pts.length-1||gap(i+1)){const p=point(i),dx=big?3:2;const a=[Math.max(l,p[0]-dx),p[1]],b=[Math.min(r,p[0]+dx),p[1]];add([a,a,b,b],color(pts[i].rank));flush()}continue}
+  const a=point(i-1),b=point(i),dx=(b[0]-a[0])/3,c1=[a[0]+dx,a[1]],c2=[b[0]-dx,b[1]],ca=color(pts[i-1].rank),cb=color(pts[i].rank);
+  // Horizontal tangents at every recorded week avoid overshooting #1 or unranked.
+  if(ca===cb)add([a,c1,c2,b],ca);
+  else{const q0=mid(a,c1),q1=mid(c1,c2),q2=mid(c2,b),r0=mid(q0,q1),r1=mid(q1,q2),m=mid(r0,r1);add([a,q0,r0,m],ca);add([m,r1,q2,b],cb)}
+ }
+ flush();const path=paths.join('');
+ if(!big)return '<svg class="cfb-spark" viewBox="0 0 '+w+' '+h+'" aria-hidden="true">'+path+'</svg>';
  const guides=[1,5,10,15,20,25].map(v=>'<line x1="'+l+'" x2="'+r+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)" stroke-dasharray="2 4"/><text x="'+(l-6)+'" y="'+(y(v)+3)+'" text-anchor="end">'+v+'</text>').join('');
- const marks=pts.map((p,i)=>'<circle cx="'+x(i)+'" cy="'+y(p.rank)+'" r="3" fill="var(--good)"><title>'+esc((p.week?'Week '+p.week:'Latest')+' · '+(p.type||'ap').toUpperCase()+' · '+(p.rank===26?'Unranked':'#'+p.rank))+'</title></circle>').join('');
  const labels=pts.map((p,i)=>i===0||i===pts.length-1||i%3===0?'<text x="'+x(i)+'" y="'+(h-3)+'" text-anchor="middle">'+esc(p.week?'W'+p.week:'Now')+'</text>':'').join('');
- return '<svg class="cfb-history-graph" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+esc(pts.map(p=>(p.week?'Week '+p.week:'Latest')+': '+(p.rank===26?'unranked':p.rank)).join(', '))+'">'+guides+path+marks+labels+'</svg><div class="cfb-history-values">'+pts.map(p=>'<span>'+esc(p.week?'W'+p.week:'Now')+' <b>'+(p.rank===26?'NR':'#'+p.rank)+'</b></span>').join('')+'</div>'
+ return '<svg class="cfb-history-graph" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+esc(pts.map(p=>(p.week?'Week '+p.week:'Latest')+': '+(p.rank===26?'unranked':p.rank)).join(', '))+'">'+guides+path+labels+'</svg><div class="cfb-history-values">'+pts.map(p=>'<span>'+esc(p.week?'W'+p.week:'Now')+' <b style="color:'+color(p.rank)+'">'+(p.rank===26?'NR':'#'+p.rank)+'</b></span>').join('')+'</div>'
 }
 function statsTeams(rows){const old=$('statsTeam').value;$('statsTeam').innerHTML=rows.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join('');if(rows.some(r=>r.id===old))$('statsTeam').value=old}
 function renderPoll(){if(!poll)return;const kind=poll.type==='cfp'?'CFP':'AP';$('pollTitle').textContent=kind+' Top 25';$('pollStatus').textContent=[poll.label,poll.date?fmtDate(poll.date):'',stale?'Cached poll':kind+' poll',history.length?history.length+' polls':'Loading history…'].filter(Boolean).join(' · ');
