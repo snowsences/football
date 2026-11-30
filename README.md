@@ -71,3 +71,6 @@ The All Sports tab provides cross-sport match discovery, a spoiler-safe watchlis
 The All Sports > Explore tab includes team directories, selected-season schedules and rosters, explicitly revealed results and player game logs, published standings, and postseason round views. Feed coverage varies by competition; no inferred clinching scenarios or unverified advancement links are generated.
 
 Explore supports observed postseason advancement links, published qualification indicators, conservative Premier League finish bounds, and career/season player comparisons when ESPN publishes the relevant data. Career statistics require explicit reveal.
+
+## Regression checks
+Run `npm ci && npm test`. For an offline-fixture browser smoke run, install Playwright with `npm install --no-save --package-lock=false playwright@1.51.1`, then `npx playwright install chromium` and `node tests/browser-smoke.mjs`. Tests cover nav, score reveal, data validation, qualification, reference samples and backup/restore. The ESPN feeds are unofficial, and real-feed coverage still requires live verification.
