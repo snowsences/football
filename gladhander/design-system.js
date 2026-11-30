@@ -11,6 +11,6 @@
   function artwork({src,label,onClick}={}){const el=button({kind:'artwork',onClick});el.setAttribute('aria-label',label||'Artwork');if(src){const img=document.createElement('img');img.src=src;img.alt='';img.loading='lazy';img.decoding='async';el.append(img);}return el;}
   function iconMarkup(name){return icon(name).outerHTML;}
   function initialize(scope=document){scope.querySelectorAll('button[data-icon]').forEach(el=>{if(el.querySelector('svg'))return;setIcon(el,el.dataset.icon,el.getAttribute('aria-label')||el.textContent.trim(),el.dataset.size!=='icon');});}
-  root.Gladhander=Object.freeze({version:"1.1.0",button,icon,setIcon,selectState,poster,artwork,iconMarkup,initialize});
+  root.Gladhander=Object.freeze({version:"1.1.1",button,icon,setIcon,selectState,poster,artwork,iconMarkup,initialize});
   if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>initialize());else initialize();}
 })(globalThis);

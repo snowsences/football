@@ -1,0 +1,9 @@
+{
+  "name": "Gladhander",
+  "version": "1.1.1",
+  "files": {
+    "components.css": "69065abc265ca5514183f9efb39a51951111a9f616a6e94a47fa95cca425e07b",
+    "design-system.js": "71cd7794763cd12942a5b86a6c76cbf254031d576f09d163493e3b281e1b1149",
+    "tokens.css": "8cea7f274f0cb9445a818ce07de32648b8a09ba8f477bf1bc79b7d6c2673197a"
+  }
+}

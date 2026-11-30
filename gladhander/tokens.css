@@ -37,3 +37,7 @@
 
 /* Optional brand theme: geometry and interactions remain identical. */
 [data-gh-theme="warm"] { --color-bg:#171816; --color-surface:#20211f; --color-surface-raised:#292b27; --color-input:#30322d; --color-border:#353730; --color-divider:#30312c; --color-text:#f1eee7; --color-muted:#a5a79d; --color-subtle:#c8c9be; --color-accent:#d5b474; --color-on-accent:#1e1b14; --color-selected:#332d21; --color-focus:#f3d79e; --color-success:#87b896; --color-danger:#e8a09b; --color-toast:#403a2c; }
+
+/* Native select affordance. The arrow's icon box is inset 12px from the right edge. */
+:root{--select-arrow-inset:12px;--select-arrow-size:16px;--select-arrow-gap:8px;--select-arrow-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m2 5 6 6 6-6' fill='none' stroke='%23a8b6c7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+[data-theme="light"]{--select-arrow-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m2 5 6 6 6-6' fill='none' stroke='%23495768' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}

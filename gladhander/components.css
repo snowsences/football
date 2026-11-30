@@ -73,3 +73,15 @@ button[data-ui="artwork"] img { width:100%;height:100%;object-fit:cover;display:
 @keyframes gh-drawer { from { opacity:0; transform:translateX(24px); } to { opacity:1; transform:none; } }
 @keyframes gh-art { from { opacity:.2; } to { opacity:1; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
+
+/* Single-select dropdowns: reserve text space and enforce the shared arrow inset even in legacy consumers. */
+select:not([multiple]):is(:not([size]),[size="1"]){
+ appearance:none;-webkit-appearance:none;
+ background-image:var(--select-arrow-image)!important;
+ background-repeat:no-repeat!important;
+ background-position:right var(--select-arrow-inset) center!important;
+ background-size:var(--select-arrow-size) var(--select-arrow-size)!important;
+ background-origin:padding-box!important;
+ padding-right:calc(var(--select-arrow-inset) + var(--select-arrow-size) + var(--select-arrow-gap))!important;
+}
+@media(forced-colors:active){select:not([multiple]):is(:not([size]),[size="1"]){appearance:auto;-webkit-appearance:auto;background-image:none!important;padding-right:var(--space-3)!important}}

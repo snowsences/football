@@ -1,4 +1,4 @@
-/* Sports integration of Gladhander 1.1.0, pinned to 5db84a55e18af271bc179da0786862bb4f317aba.
+/* Sports integration of Gladhander 1.1.1, pinned to ba75b0c9f7ab8034fba406434b369bfb636f11a7.
    Semantic aliases support the existing sports-specific charts and layouts. */
 :root:not([data-theme=light]){
  color-scheme:dark;--bg:var(--color-bg);--surface:var(--color-surface);--soft:var(--color-surface-raised);
@@ -87,3 +87,38 @@ dialog::backdrop{background:var(--color-scrim)}
  .main-nav :is(button.nav-tab,a.nav-tab){font-size:11px;padding:var(--space-1) 2px}
 }
 @media(forced-colors:active){button[data-ui],select,input,dialog,.game-card,.dash-game{border:1px solid ButtonText}}
+
+/* Match cards: make every row use its available width. The team names get the
+   flexible column, while ratings sit at the trailing edge. No empty rating
+   column for future matches. This is Sports-specific composition. */
+.game-card{align-items:stretch;min-width:0}
+.game-card>.game-date,.game-card>.game-teams,.game-card>.rating-row,.game-card>.breakdown{width:100%;min-width:0}
+.game-card>.game-date{flex-wrap:wrap}
+.game-card>.rating-row:not(.has-score){justify-content:flex-end}
+.game-card>.rating-row:not(.has-score):has(>span.small:empty){display:none}
+.game-card .game-teams>.team{min-width:0}
+.game-card .team-name{overflow-wrap:anywhere}
+.game-card.compact-match-card,.dash-game.compact-match-card{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "teams" "footer";
+ gap:var(--space-2) var(--space-3);align-items:center;align-content:start;
+ min-height:0;height:auto;min-width:0;padding:var(--space-4);text-align:left
+}
+.game-card.compact-match-card.has-match-rating,.dash-game.compact-match-card.has-match-rating{
+ grid-template-columns:minmax(0,1fr) minmax(62px,max-content);
+ grid-template-areas:"header header" "teams rating" "footer footer"
+}
+.compact-match-card .match-card-header{grid-area:header;display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-1) var(--space-2);flex-wrap:wrap;width:100%;min-width:0;font-size:var(--text-xs);color:var(--color-muted);line-height:1.35}
+.match-card-status{margin-left:auto;text-align:right}
+.compact-match-card .match-card-teams{grid-area:teams;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:var(--space-2);min-width:0;width:100%;margin:0}
+.compact-match-card .match-card-teams :is(.soccer-team,.cfb-team,.team){display:flex;align-items:center;gap:var(--space-2);min-width:0;width:100%;font-size:var(--text-sm);line-height:1.3;padding:0}
+.compact-match-card .match-card-teams :is(.soccer-team,.cfb-team) > span,.compact-match-card .match-team-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.compact-match-card .match-card-teams :is(.soccer-logo,.cfb-logo,img){width:32px;height:32px;object-fit:contain;flex:none}
+.compact-match-card .soccer-team strong{flex:none;margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.match-card-rating{grid-area:rating;justify-self:end;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:var(--space-1);font-variant-numeric:tabular-nums;line-height:1.15;max-width:100px}
+.match-rating-number{font-size:var(--text-2xl);font-weight:var(--weight-semibold);color:var(--color-accent);white-space:nowrap;letter-spacing:-.03em}
+.match-card-rating small{font-size:var(--text-xs);font-weight:var(--weight-normal);color:var(--color-muted);letter-spacing:0}
+.match-rating-number small{margin-left:3px}
+.match-rating-unavailable{font-size:var(--text-xs);color:var(--color-muted)}
+.match-card-footer{grid-area:footer;display:flex;justify-content:space-between;gap:var(--space-1) var(--space-3);flex-wrap:wrap;color:var(--color-muted);font-size:var(--text-xs);line-height:1.35}
+@media(min-width:651px){.soccer-app .games-grid,.cfb-app .games-grid,.sports-dashboard .games-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.game-card.compact-match-card,.dash-game.compact-match-card{padding:var(--space-3)}.compact-match-card .match-card-teams :is(.soccer-logo,.cfb-logo,img){width:28px;height:28px}.match-rating-number{font-size:var(--text-xl)}}
