@@ -47,3 +47,16 @@ test('no outcome details are returned; incomplete data does not invent ratings',
  const live=rateGame(fixture({scores:tight,incomplete:true}));
  assert.equal(live?.provisional,true);
 });
+
+test('excellent but ordinary games never round up to a perfect rating',()=>{
+ for(const score of [24,31,38,45,49]){
+  const r=rateGame(fixture({scores:t=>[Math.round(score*t/3600),Math.round((score-3)*t/3600)],yards:i=>i%3===0?20:8,types:i=>i%12===0?'Sack':'Rush'}));
+  assert.ok(r.overall>=7.5&&r.overall<10,JSON.stringify(r));
+ }
+ const historic=rateGame(fixture({scores:blowout,probability:.99}));
+ assert.ok(historic.overall>=9.5&&historic.overall<10,JSON.stringify(historic));
+});
+test('10 is still achievable for an exceptionally rare completed performance',()=>{
+ const r=rateGame(fixture({scores:t=>[Math.floor(t/300)*7,7],probability:.99}));
+ assert.equal(r.overall,10);
+});
