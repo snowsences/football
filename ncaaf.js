@@ -1,7 +1,7 @@
 import {recordRating,flushRatings} from './sports-calibration.js?v=1';
 import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=3';
 import {fetchJSON as sharedFetch,write as sharedWrite} from './sports-core.js?v=2';
-import {rateGame,RATING_VERSION} from './rating.js?v=27';
+import {rateGame,RATING_VERSION} from './rating.js?v=28';
 import {extractStats,scoreHTML,overviewHTML,teamStatsHTML,playerSectionHTML} from './stats.js?v=7';
 import {analysisHTML} from './game-analysis.js?v=26';
 const $=id=>document.getElementById(id), SITE='https://site.api.espn.com/apis/site/v2/sports/football/college-football/',CORE='https://sports.core.api.espn.com/v2/sports/football/leagues/college-football/';
