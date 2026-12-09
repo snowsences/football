@@ -1,4 +1,4 @@
-import {initStandings} from './standings.js?v=19';
+import {initStandings} from './standings.js?v=20';
 import {NFL_TEAMS} from './season-stats.js?v=17';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38,7 +38,7 @@ export function initSchedule({fetchJSON,year,selection,onSelection,parseGame,gam
  $('scheduleSeason').innerHTML=Array.from({length:year-2001},(_,i)=>`<option value="${year-i}">${year-i}</option>`).join('');$('scheduleSeason').value=String(season);$('schedulePreseason').checked=preseason;
  function renderTeams(){const currentFocus=document.activeElement?.dataset?.scheduleTeam;$('scheduleTeams').innerHTML=orderedTeams(getFavorites()).map(([id,name])=>`<button type="button" role="tab" data-schedule-team="${id}" aria-label="${esc(name)}" aria-controls="scheduleList" aria-selected="${id===team}" tabindex="${id===team?0:-1}"><img src="logos/${id}.png" width="26" height="26" alt=""><span>${esc(name.split(' ').at(-1))}</span>${getFavorites().includes(id)?'<span class="team-favorite-star" aria-hidden="true">★</span>':''}</button>`).join('');if(currentFocus)$('scheduleTeams').querySelector(`[data-schedule-team="${currentFocus}"]`)?.focus();}
  const persist=()=>onSelection({team,year:season,preseason,section});
- const standings=initStandings({fetchJSON,getSeason:()=>season,cache,onCache});
+ const standings=initStandings({fetchJSON,getSeason:()=>season,cache,onCache,canReveal:()=>standingsAllowed()});
  const locked=g=>{const {current,through}=getRevealContext();return scheduleGameLocked(g,current?.season,through);};
  const activeYear=()=>getRevealContext().current?.season||year;
  const standingsAllowed=()=>{const {current,through}=getRevealContext();return scheduleStandingsAllowed(season,current,through);};
@@ -50,13 +50,13 @@ export function initSchedule({fetchJSON,year,selection,onSelection,parseGame,gam
  function updateTeams(){const favorite=getFavorites().includes(team);$('scheduleFavorite').setAttribute('aria-pressed',String(favorite));$('scheduleFavorite').textContent=(favorite?'★':'☆')+' Favorite';const name=NFL_TEAMS.find(([id])=>id===team)[1];$('scheduleHeading').textContent=name+' schedule';$('scheduleList').setAttribute('aria-label',name+' season schedule');for(const b of $('scheduleTeams').querySelectorAll('[data-schedule-team]')){const selected=b.dataset.scheduleTeam===team;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;}}
  function render(){
   if(section==='standings'&&!standingsAllowed())hideStandings();
-  const filtered=scheduleVisibleGames(games,preseason,activeYear()),next=[...filtered].sort((a,b)=>new Date(a.date)-new Date(b.date)).find(g=>new Date(g.date).getTime()>=Date.now()&&!locked(g));nextId=next?.id||null;
+  const filtered=scheduleVisibleGames(games,preseason,activeYear()),next=[...filtered].sort((a,b)=>new Date(a.date)-new Date(b.date)).find(g=>new Date(g.date).getTime()>=Date.now());nextId=next?.id||null;
   $('scheduleJump').disabled=!nextId;$('scheduleJump').textContent=nextId?'Jump to next game':'No upcoming games';
   const rows=timelineRows(filtered,byeWeek);
   $('scheduleList').innerHTML=rows.length?rows.map(row=>{if(row.bye)return `<div class="schedule-bye"><p class="schedule-week">Week ${row.week}</p><div class="bye-card"><strong>Bye week</strong><span>No game this week</span></div></div>`;const g=row.game,location=g.teams.find(t=>t.id===team)?.side==='home'?'Home':'Away';return `<div class="schedule-game${g.id===nextId?' schedule-next':''}" data-schedule-game="${esc(g.id)}"><div class="schedule-stop-heading"><p class="schedule-week">${esc(g.seasonType===2&&g.week===0?'Week unavailable':stageLabel(g))}</p><span class="schedule-location ${location.toLowerCase()}">${location}</span>${g.id===nextId?'<span class="schedule-next-label">Next game</span>':''}</div>${gameCard(g,{schedule:true,locked:locked(g)})}</div>`;}).join(''):'<div class="empty"><h3>No games available</h3><p>This team’s schedule has not been published for the selected season.</p></div>';
   $('scheduleCount').textContent=`${filtered.length} game${filtered.length===1?'':'s'} · ${season}`;
  }
- $('scheduleJump').onclick=()=>{const card=$('scheduleList').querySelector(`[data-schedule-game="${nextId}"] [data-game]`);if(!card)return;card.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});card.focus({preventScroll:true});};
+ $('scheduleJump').onclick=()=>{const card=$('scheduleList').querySelector(`[data-schedule-game="${nextId}"]`);if(!card)return;card.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});card.querySelector('[data-game]')?.focus({preventScroll:true});};
  $('scheduleFavorite').onclick=()=>{onFavoriteToggle(team);renderTeams();updateTeams();};
  function cancel(){active=false;standings.cancel();controller?.abort();generation++;$('scheduleRefresh').disabled=false;}
  async function load({force=false}={}){
