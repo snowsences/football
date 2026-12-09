@@ -1,6 +1,6 @@
 import {elapsed as gameElapsed} from './game-analysis.js?v=25';
 // Only these aggregated fields leave the rating engine. No scores, events, or probabilities.
-export const RATING_VERSION = 5;
+export const RATING_VERSION = 6;
 const clamp = (v, lo=0, hi=1) => Math.max(lo, Math.min(hi, v));
 const tenth = v => Math.round(clamp(v, 1, 10)*10)/10;
 
@@ -27,9 +27,9 @@ function nflWatchability(summary, m) {
   const tensionStrength=.88*sustained+.12*probability;
   // A scoreless slog is not automatically a great game; strong execution
   // unlocks the full value of sustained suspense. Big plays remain optional.
-  const tensionPath=1+9*tensionStrength*(.18+.82*quality);
+  const tensionPath=1+7.6*tensionStrength*(.18+.82*quality);
   const dramaStrength=clamp(.55*recovery+.25*lateEvents+.20*(enoughProb?volatility:0)+(overtime?.12:0));
-  const dramaPath=1+9*dramaStrength;
+  const dramaPath=1+8.2*dramaStrength;
   // Absolute rarity must not be diluted by a lack of competitiveness.
   const scoringSpectacle=Math.max(.96*ramp(high,35,70),.94*ramp(total,55,100));
   const defensiveSpectacle=Math.max(.94*ramp(sacks,4,13),.91*ramp(defensiveImpact,5,18));
@@ -51,7 +51,13 @@ function nflWatchability(summary, m) {
   const spectaclePath=1+9*actionQuality;
   const paths=[tensionPath,dramaPath,spectaclePath].sort((a,b)=>b-a);
   // A second strong dimension adds credit, but a weak one cannot dilute the best.
-  const overall=tenth(paths[0]+.22*Math.max(0,paths[1]-5)+.10*Math.max(0,paths[2]-6));
+  // Diminishing returns prevent ordinary excellent games from saturating.
+  const bonus=clamp(.18*ramp(paths[1],5,9)+.08*ramp(paths[2],6,9));
+  const blended=paths[0]+(10-paths[0])*bonus;
+  // Perfect is an explicit, rare achievement, never a rounding accident.
+  const perfect=complete&&((rare>=.95&&tensionStrength>=.94&&quality>=.95&&dramaStrength>=.85)||
+    ((high>=77||total>=110||sacks>=16)&&rare>=.93&&quality>=.95));
+  const overall=perfect?10:tenth(Math.min(9.9,blended));
   return {overall,drama:tenth(Math.max(tensionPath,dramaPath)),action:tenth(spectaclePath)};
 }
 
