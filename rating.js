@@ -47,7 +47,7 @@ function nflWatchability(summary, m) {
     }
   }
   const rare=Math.max(scoringSpectacle,defensiveSpectacle,individual);
-  const actionQuality=Math.max(.78*offenseQuality,.83*defenseQuality,rare);
+  const actionQuality=Math.max(.55*offenseQuality,.73*defenseQuality,rare);
   const spectaclePath=1+9*actionQuality;
   const paths=[tensionPath,dramaPath,spectaclePath].sort((a,b)=>b-a);
   // A second strong dimension adds credit, but a weak one cannot dilute the best.
