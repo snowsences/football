@@ -1,8 +1,59 @@
 import {elapsed as gameElapsed} from './game-analysis.js?v=25';
 // Only these aggregated fields leave the rating engine. No scores, events, or probabilities.
-export const RATING_VERSION = 4;
+export const RATING_VERSION = 5;
 const clamp = (v, lo=0, hi=1) => Math.max(lo, Math.min(hi, v));
 const tenth = v => Math.round(clamp(v, 1, 10)*10)/10;
+
+
+// NFL watchability uses independent paths: sustained tension, unusual drama,
+// and exceptional performance. Thresholds are initial NFL-specific heuristics,
+// not historical percentiles. The college model is intentionally unchanged.
+const nflClose=margin=>margin<=3?1:margin<=8?1-(margin-3)*.04:margin<=14?.8-(margin-8)*.1:clamp(.2-(margin-14)*.025);
+const ramp=(v,lo,hi)=>clamp((v-lo)/(hi-lo));
+function nflWatchability(summary, m) {
+  const {closeness,late,tension,lateTension,lateDuration,volatility,recovery,lateEvents,overtime,complete,lastElapsed,snaps,gamePlays,drives,explosive,productive,scoringRate,goalLineStops,description,home,away,enoughProb}=m;
+  const total=home+away, high=Math.max(home,away), fraction=clamp(lastElapsed/3600);
+  const sacks=snaps.filter(p=>/\bsack(?:ed)?\b/i.test(description(p))).length;
+  const otherImpact=snaps.filter(p=>!/\bsack(?:ed)?\b/i.test(description(p))&&/intercept(?:ed|ion)?|forced fumble|tackle for loss|tackled for (?:a )?loss/i.test(description(p))).length;
+  const fourthStops=drives.filter(d=>/downs/i.test(String(d.result||''))).length;
+  const defensiveImpact=sacks+otherImpact*.9+fourthStops*.9+goalLineStops*.35;
+  const defenseQuality=Math.max(ramp(defensiveImpact/Math.max(1,snaps.length),.015,.095),ramp(defensiveImpact,2,12));
+  const offenseQuality=Math.max(ramp(total,12,54),.55*ramp(productive,.12,.36)+.45*ramp(explosive,.015,.10),.85*ramp(scoringRate,.12,.65));
+  const errors=gamePlays.filter(p=>/dropped pass|pass dropped|bad snap|missed field goal|field goal.*no good|false start|delay of game/i.test(description(p))).length;
+  const quality=clamp(Math.max(offenseQuality,defenseQuality)-.15*ramp(errors,3,12));
+  const lateWeight=clamp(lateDuration/600);
+  const sustained=(.70*closeness+.30*late*lateWeight)/(.70+.30*lateWeight);
+  const probability=enoughProb?(.65*tension+.35*(lateDuration?lateTension:tension)):sustained;
+  const tensionStrength=.88*sustained+.12*probability;
+  // A scoreless slog is not automatically a great game; strong execution
+  // unlocks the full value of sustained suspense. Big plays remain optional.
+  const tensionPath=1+9*tensionStrength*(.18+.82*quality);
+  const dramaStrength=clamp(.55*recovery+.25*lateEvents+.20*(enoughProb?volatility:0)+(overtime?.12:0));
+  const dramaPath=1+9*dramaStrength;
+  // Absolute rarity must not be diluted by a lack of competitiveness.
+  const scoringSpectacle=Math.max(.96*ramp(high,35,70),.94*ramp(total,55,100));
+  const defensiveSpectacle=Math.max(.94*ramp(sacks,4,13),.91*ramp(defensiveImpact,5,18));
+  let individual=0;
+  const benchmarks={passing:[['YDS',350,550],['TD',3,7]],rushing:[['YDS',125,250],['TD',2,5]],receiving:[['YDS',150,300],['TD',2,5]],defensive:[['SACKS',1.5,5],['SACK',1.5,5],['INT',1,4]],interceptions:[['INT',1,4]]};
+  for(const team of summary.boxscore?.players||[])for(const group of team.statistics||[]){
+    for(const [label,lo,hi] of benchmarks[group.name]||[]){
+      const i=(group.labels||[]).findIndex(x=>String(x).toUpperCase()===label);
+      if(i<0)continue;
+      for(const player of group.athletes||[]){
+        const raw=player.stats?.[i];
+        if(raw==null||String(raw).trim()==='')continue;
+        const v=Number(raw);if(Number.isFinite(v))individual=Math.max(individual,.96*ramp(v,lo,hi));
+      }
+    }
+  }
+  const rare=Math.max(scoringSpectacle,defensiveSpectacle,individual);
+  const actionQuality=Math.max(.78*offenseQuality,.83*defenseQuality,rare);
+  const spectaclePath=1+9*actionQuality;
+  const paths=[tensionPath,dramaPath,spectaclePath].sort((a,b)=>b-a);
+  // A second strong dimension adds credit, but a weak one cannot dilute the best.
+  const overall=tenth(paths[0]+.22*Math.max(0,paths[1]-5)+.10*Math.max(0,paths[2]-6));
+  return {overall,drama:tenth(Math.max(tensionPath,dramaPath)),action:tenth(spectaclePath)};
+}
 
 export function collectPlays(summary) {
   const drives=[...(summary.drives?.previous||[])];
@@ -19,16 +70,17 @@ export function rateGame(summary) {
   // An incomplete or missing timeline is not enough evidence to invent a rating.
   if(gamePlays.length<20 || (!complete && lastElapsed<600)) return null;
   if(complete && lastElapsed<3300) return null;
-  let competitive=0, lateClose=0, duration=0, lateDuration=0;
+  let competitive=0, lateClose=0, duration=0, lateDuration=0,home=0,away=0,scoreRows=0,scoreDuration=0,scoreKnown=false;
   let prevTime=0, prevMargin=0, previousDiff=0,lastLeader=0,lateReversals=0,lateTies=0,lateDecisive=0,deficits=[0,0],recovered=0;const college=!!summary.collegeFootball;
   for(const p of gamePlays){
     const time=elapsed(p); if(time===null||time<prevTime) continue;
     const dt=time-prevTime;
-    const closeness=clamp(1-Math.max(0,prevMargin-3)/18);
+    const closeness=college?clamp(1-Math.max(0,prevMargin-3)/18):nflClose(prevMargin);
+    if(scoreKnown)scoreDuration+=dt;
     competitive+=closeness*dt; duration+=dt;
     const lateDt=Math.max(0,time-Math.max(prevTime,2700));
     lateClose+=closeness*lateDt; lateDuration+=lateDt;
-    if(p.homeScore!=null&&p.awayScore!=null&&Number.isFinite(Number(p.homeScore))&&Number.isFinite(Number(p.awayScore))){const diff=Number(p.homeScore)-Number(p.awayScore),leader=Math.sign(diff),changed=diff!==previousDiff;deficits[0]=Math.max(deficits[0],-diff);deficits[1]=Math.max(deficits[1],diff);if(diff>=0)recovered=Math.max(recovered,deficits[0]);if(diff<=0)recovered=Math.max(recovered,deficits[1]);if(changed&&time>=2700){if(leader&&lastLeader&&leader!==lastLeader)lateReversals++;if(!leader&&previousDiff)lateTies++;if(time>=3300&&Math.abs(previousDiff)<=8&&Math.abs(diff)<=8&&leader!==Math.sign(previousDiff))lateDecisive++;}if(leader)lastLeader=leader;previousDiff=diff;prevMargin=Math.abs(diff);}
+    if(p.homeScore!=null&&p.awayScore!=null&&Number.isFinite(Number(p.homeScore))&&Number.isFinite(Number(p.awayScore))){home=Number(p.homeScore);away=Number(p.awayScore);scoreRows++;scoreKnown=true;const diff=home-away,leader=Math.sign(diff),changed=diff!==previousDiff;deficits[0]=Math.max(deficits[0],-diff);deficits[1]=Math.max(deficits[1],diff);if(diff>=0)recovered=Math.max(recovered,deficits[0]);if(diff<=0)recovered=Math.max(recovered,deficits[1]);if(changed&&time>=2700){if(leader&&lastLeader&&leader!==lastLeader)lateReversals++;if(!leader&&previousDiff)lateTies++;if(time>=3300&&Math.abs(previousDiff)<=8&&Math.abs(diff)<=8&&leader!==Math.sign(previousDiff))lateDecisive++;}if(leader)lastLeader=leader;previousDiff=diff;prevMargin=Math.abs(diff);}
     prevTime=time;
   }
   const timeById=new Map(gamePlays.map(p=>[String(p.id),elapsed(p)]));
@@ -80,5 +132,7 @@ export function rateGame(summary) {
   const divisional=!summary.collegeFootball&&ids.length===2&&divisions.some(d=>ids.every(id=>d.includes(id)));
   const week=Number(summary.header?.week?.number)||0;
   const significance=summary.collegeFootball?(/national championship/i.test(notes)?10:/college football playoff|\bCFP\b/i.test(notes)?9:null):stage?(/super bowl/i.test(notes)?10:/conference/i.test(notes)?9:8):seasonType===2&&divisional?(week>=14?8:7):null;
-  return {overall:tenth(.75*drama+.25*action),drama,action,significance,provisional:!complete,confidence:enoughProb?'full':'basic',version:RATING_VERSION};
+  if(!college&&(scoreRows<2||scoreDuration<duration*.65))return null;
+  const revised=college?{overall:tenth(.75*drama+.25*action),drama,action}:nflWatchability(summary,{closeness,late,tension,lateTension,lateDuration,volatility,recovery,lateEvents,overtime,complete,lastElapsed,snaps,gamePlays,drives,explosive,productive,scoringRate,goalLineStops,description,home,away,enoughProb});
+  return {...revised,significance,provisional:!complete,confidence:enoughProb?'full':'basic',version:RATING_VERSION};
 }
