@@ -2,7 +2,7 @@ import {addSamples,reference,percentile,loadArchive,persistArchive} from './spor
 import {watched as sharedWatched,revealed as sharedRevealed,setViewing,hideRevealed,teamLinks} from './sports-viewing.js?v=3';
 import {fetchJSON,read,write,healthStatus,clearFeedCache} from './sports-core.js?v=3';
 import {makeBackup,parseBackup,restore,recover} from './sports-backup.js?v=3';
-import {rateGame,RATING_VERSION} from './rating.js?v=27';
+import {rateGame,RATING_VERSION} from './rating.js?v=28';
 import {rateBaseballDetails,MLB_RATING_VERSION} from './baseball-data.js?v=24';
 import {rate as rateSoccer,VERSION as soccerVersion,number} from './soccer-rating.js?v=4';
 import {worldCupVisible} from './sports-nav.js?v=3';
