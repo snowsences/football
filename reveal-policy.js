@@ -31,3 +31,10 @@ export function championshipFinished(feed,league,season,now=Date.now()){
 export function completedSeason(year,activeYear,activeComplete=false){
  return Number.isInteger(year)&&year>=1900&&Number.isInteger(activeYear)&&(year<activeYear||(year===activeYear&&activeComplete));
 }
+
+// A canceled or invalid advance must never change the saved spoiler cutoff.
+export function nextRevealSetting(setting,current,week,confirmCurrentWeek=()=>false){
+ if(!current||current.estimated||!Number.isInteger(week)||week<=revealWeek(setting,current.season)||!revealChoices(setting,current).includes(week))return null;
+ if(current.type===2&&week>=current.week&&!confirmCurrentWeek())return null;
+ return {season:current.season,week};
+}
