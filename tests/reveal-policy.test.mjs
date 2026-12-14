@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {revealWeek,coveredByRevealWeek,championshipFinished,completedSeason} from '../reveal-policy.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {revealWeek,coveredByRevealWeek,nextRevealSetting,championshipFinished,completedSeason} from '../reveal-policy.js';
 const game={season:2026,seasonType:2,week:4,state:'post'},setting={season:2026,week:4};
 test('reveal cutoff applies to started regular-season games through the chosen week only',()=>{
  assert.equal(coveredByRevealWeek(game,setting,2026),true);assert.equal(coveredByRevealWeek({...game,state:'in'},setting,2026),true);
@@ -24,4 +24,16 @@ test('a completed World Series unlocks the MLB season, but an earlier round or a
  assert.equal(completedSeason(2027,2026,true),false);
  c.notes[0].headline='Super Bowl LXI';
  assert.equal(championshipFinished(feed,'nfl',2026),true);
+});
+
+test('current-week reveal requires explicit confirmation; cancellation preserves the cutoff',()=>{
+ const current={season:2026,type:2,week:14},saved={season:2026,week:12};let prompts=0;
+ const cancel=()=>{prompts++;return false;};
+ assert.deepEqual(nextRevealSetting(saved,current,13,cancel),{season:2026,week:13});assert.equal(prompts,0);
+ assert.equal(nextRevealSetting(saved,current,14,cancel),null);assert.equal(prompts,1);assert.equal(saved.week,12);
+ assert.equal(nextRevealSetting(saved,current,14),null);
+ assert.deepEqual(nextRevealSetting(saved,current,14,()=>true),{season:2026,week:14});
+ for(const week of [12,11,15,0,13.5])assert.equal(nextRevealSetting(saved,current,week,()=>{throw Error('unexpected prompt');}),null);
+ assert.equal(nextRevealSetting(saved,{...current,estimated:true},14,()=>true),null);
+ assert.deepEqual(nextRevealSetting(saved,{...current,type:3,week:1},18,cancel),{season:2026,week:18});assert.equal(prompts,1);
 });
